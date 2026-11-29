@@ -23,9 +23,9 @@ _28 characters._
 ## Promotional text  _(170 max — editable later without review)_
 
 ```
-Map what you are building, then let any AI you already pay for read and edit it. No accounts, no servers, no subscription. Your maps stay on your device.
+Most mind map apps rent you their AI. Embedded adds none. It makes your map readable and editable by the AI you already pay for. No account, no servers.
 ```
-_151 characters._
+_152 characters._
 
 ## Keywords  _(100 max, comma separated, no spaces after commas)_
 
@@ -38,35 +38,42 @@ since Apple indexes those separately.
 ## Description  _(4,000 max)_
 
 ```
-Embedded is a mind map for planning software.
+Most mind map apps are drawings. Embedded is a structure that AI can read and change.
 
-Topics nest to show what is part of what. Connections cut across that structure to show what calls, reads from or depends on what else. Together they capture the shape of a system in a way a list of tasks never does.
+WHAT MAKES IT DIFFERENT
 
-Built to hand to AI
-Any AI you already pay for can read your map and edit it. Copy a board as structured Markdown and paste it into any chat app, point a coding agent at your sync folder, or connect the included MCP server and let it edit your boards directly while you watch the changes appear.
+No AI inside, and no AI subscription
+Embedded has no built-in assistant and never asks you to pay for tokens. It does the opposite: it makes your map legible to whatever AI you already use, so your plan lives somewhere your tools can reach instead of in a picture only you can read.
 
-Your maps stay yours
-No accounts. No servers. No subscription. No analytics. Nothing is uploaded, because there is nowhere to upload it to. Your maps live on your device.
+Three ways to hand a map over
+- Copy for AI puts the whole board on the clipboard as structured Markdown. Paste it into any chat app.
+- Point a coding agent at your sync folder. The app keeps a readable description of every board beside the data, so an agent can read the plan and edit it directly.
+- Connect the included MCP server and an assistant gets real tools - create boards, add topics, nest them, draw connections, set priorities - and the changes appear in the open app within seconds.
 
-Sync without a service
-Link a folder you already sync — iCloud Drive, OneDrive, anything in Files — and your devices share the same boards through it. You are not trusting a new company with your work.
+No account, no servers, no subscription
+There is no sign-up, because there is nothing to sign up to. No analytics, no advertising, no tracking. Nothing is uploaded, because there is nowhere to upload it. Your maps live on your device.
 
-Made for planning real systems
-• Auto-layout as a mind map or a left-to-right logic chart, or place topics freely
-• Fold branches to collapse detail you are not working on
-• Priority, status and flag markers: P1 to P3, to do, in progress, done, blocked, risk, question, security, decision, idea
-• Tags, colours and per-branch colouring
-• Boundaries to outline a subsystem, summaries to say what a group of topics adds up to
-• An outline view you can paste a whole indented structure into
-• Search across titles, descriptions and tags
-• Export as PNG, SVG or Markdown, and back up every board to a single file
+Sync without trusting anyone new
+Link a folder you already sync - iCloud Drive, OneDrive, anything that appears in Files - and your devices share the same boards through it. You are not handing your plans to another company.
+
+Connections that mean something
+Nesting says what is part of what. Connections cut across that: this calls that, this reads from that, this is blocked by that. Each one carries a label and a note on why it exists, which is the part a plain outline always loses.
+
+Built for software, not shopping lists
+- Auto-layout as a mind map or a left-to-right logic chart, or place topics freely
+- Markers that match how software actually gets built: P1 to P3, to do, in progress, done, blocked, and risk, question, security, decision, idea
+- Boundaries to outline a subsystem, summaries to say what a group of topics adds up to
+- Fold branches, tag topics, colour whole branches
+- An outline view you can paste an entire indented structure into
+- Search across titles, descriptions and tags
+- Export as PNG, SVG or Markdown, and back up every board to one file
 
 Touch-first
-Pinch to zoom, drag to nest, long-press for everything else. It works the same on iPhone and iPad.
+Pinch to zoom, drag to nest, long-press for everything else. The same app on iPhone and iPad.
 
-Free, with no in-app purchases and no advertising.
+Free. No in-app purchases, no advertising, no upsell.
 ```
-_About 1,750 characters._
+_2,367 characters._
 
 ## URLs
 

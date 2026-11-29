@@ -20,6 +20,9 @@ const DEVICES = [
   // better than portrait, where fit() shrinks it to a band in the middle.
   { name:'ipad-13',   w:1376, h:1032, dpr:2, boost:1.00, label:'iPad 13" landscape (2752x2064)' },
   { name:'iphone-69', w:440,  h:956,  dpr:3, boost:1.65, centre:'iOS app', label:'iPhone 6.9" (1320x2868)' },
+  // 1290x2796 is accepted in BOTH the 6.9" and 6.7" slots, so it uploads wherever
+  // App Store Connect puts the iPhone set. 1320x2868 only fits the 6.9" slot.
+  { name:'iphone-67', w:430,  h:932,  dpr:3, boost:1.65, centre:'iOS app', label:'iPhone 6.7"/6.9" (1290x2796)' },
 ];
 
 // zoom about the viewport centre, which fit() has already put the content at

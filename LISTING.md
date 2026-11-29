@@ -126,7 +126,13 @@ Regenerate any time with `tools/screenshots.js`.
 | `ipad-13-2-details.png` | 2752×2064 | A topic open: markers, colours, description, relationships |
 | `ipad-13-3-outline.png` | 2752×2064 | Outline view |
 | `ipad-13-4-ai.png` | 2752×2064 | Sync, AI and export menu |
-| `iphone-69-*.png` | 1320×2868 | The same four, framed for a phone |
+| `iphone-69-*.png` | 1320×2868 | The same four, framed for a phone — **6.9" slot only** |
+| `iphone-67-*.png` | 1290×2796 | Identical shots at the size **both 6.9" and 6.7" accept** |
+
+> **If App Store Connect says the iPhone dimensions are wrong**, you are uploading into a
+> slot that does not take 1320×2868. That size is valid only for 6.9". Use the
+> `iphone-67-*` files instead — 1290×2796 is accepted by both 6.9" and 6.7", so it fits
+> whichever slot the page is showing you.
 
 Upload order matters — the first one is what people see in search results, so lead with
 the map. Three to five per device is plenty.

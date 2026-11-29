@@ -81,3 +81,59 @@ A new blank board defaults to `logic`. That is a reasonable default for fast cap
 means the very first thing a new user tries — dragging a topic — appears broken. Worth
 deciding whether `free` is the kinder default for a blank board, while templates keep `logic`
 or `mindmap` because their structure benefits from auto-arrangement.
+
+---
+
+## Feature: vertical / horizontal orientation for Logic and Mind map
+
+Requested 2026-11-29. Today the only way to get a top-down, org-chart shape is Free
+placement, which means giving up auto-arrangement entirely. The two should be independent:
+**layout** decides whether the app arranges topics, **orientation** decides which way the
+tree grows.
+
+Current behaviour is hard-coded to one orientation in `makeLayout()`:
+
+```js
+const subH = n => ...                     // subtree HEIGHT only
+const place = (p, ks, dir) => {
+  ...
+  let y = p.y + ps.h/2 - total/2;         // children advance along Y
+  k.x = dir > 0 ? p.x + ps.w + gapH(p)    // and offset along X by direction
+                : p.x - gapH(p) - s.w;
+}
+```
+
+So children always stack vertically and the tree always grows sideways. A wide board becomes
+very tall, which is exactly what made the 73-topic BBG Operations board unusable until it was
+hand-placed in Free.
+
+### Shape of the change
+
+Abstract the axis rather than writing a second layout. `place` and `subH` take a main axis and
+a cross axis, and one implementation serves both orientations:
+
+- `subH` becomes `subSize`, measuring along the stacking axis (height when horizontal, width
+  when vertical)
+- `place` advances along the stacking axis and offsets along the growth axis
+- `gapV` / `gapH` swap roles with the orientation
+
+### Everything else that assumes the current axis
+
+Worth listing, because these are what will break quietly:
+
+- `reorderDrop()` sorts siblings by `y` to work out the new order. Vertical orientation must
+  sort by `x`.
+- The mind-map side split is `L` / `R` around the root (`k.side`). Vertical orientation needs
+  the same idea as top / bottom.
+- `placeSummaries()` offsets the summary topic by +/-20 on `x` from the branch tip.
+- The fold control's side hint: `f.classList.toggle('left', k.x < n.x)`.
+- Tree-link routing picks a port side from `const horiz = gx > -6`, which should follow the
+  orientation rather than infer it from the gap.
+
+### Storage and UI
+
+- New per-board field, e.g. `orientation: 'horizontal' | 'vertical'`, defaulting to
+  `horizontal` so existing boards are unchanged.
+- Two entries in the View menu beneath the layout choices, enabled only for Logic and Mind map.
+- Include it in the MCP tools alongside `set_board_layout` (see the first item above), so an
+  AI building a wide board can choose the shape that suits it.

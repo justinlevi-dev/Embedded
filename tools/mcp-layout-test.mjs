@@ -19,7 +19,8 @@ p.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized',p
 
 const tl=await rpc('tools/list',{});
 const names=(tl.result?.tools||[]).map(t=>t.name);
-ok('14 tools exposed', names.length===14, String(names.length));
+const EXPECT=['list_boards','read_board','create_board','add_topic','add_outline','update_topic','delete_topic','connect','update_connection','delete_connection','add_summary','set_board_layout','move_topic','arrange_board','check_drift'];
+ok('exposes exactly the expected tools', EXPECT.every(n=>names.includes(n)) && names.length===EXPECT.length, names.join(','));
 for (const n of ['set_board_layout','move_topic','arrange_board']) ok('tool present: '+n, names.includes(n));
 
 await call('create_board',{name:'T',layout:'logic'});

@@ -82,6 +82,7 @@
     <li><a href="#details">Topic details</a></li>
     <li><a href="#markers">Markers and tags</a></li>
     <li><a href="#structure">Structure</a></li>
+    <li><a href="#boardview">The board view</a></li>
     <li><a href="#boundaries">Boundaries and summaries</a></li>
     <li><a href="#connections">Connections</a></li>
     <li><a href="#layouts">Layouts and style</a></li>
@@ -170,8 +171,16 @@ deletions.</p>
   <li><strong>Markers</strong> — priority, status and flags, see below</li>
   <li><strong>Tags</strong> — free-text labels shown under the title</li>
   <li><strong>Colour</strong> — override the automatic branch colour</li>
+  <li><strong>Links</strong> — point the topic at the thing it describes</li>
   <li><strong>Connections</strong> — the cross-links this topic takes part in</li>
 </ul>
+<p><strong>Links</strong> take one per line. A bare target, or a label first:</p>
+<pre><code>https://github.com/you/project/issues/42
+API reference | https://example.com/docs
+src/sync/conflict.js</code></pre>
+<p>A web link opens in your browser; anything else is copied to the clipboard, so a repo path
+or an issue reference works as well as a URL. A topic with links shows a small mark in its
+corner, and the links appear in the AI export so an agent can follow them.</p>
 <p>The description is the single most useful field when handing the map to an AI, because it
 carries the intent that a title alone can't.</p>
 
@@ -206,7 +215,25 @@ does the same from the parent's side.</p>
 selection, or drag on empty canvas to box-select. On Windows, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects
 everything. With several selected you can delete, colour, nest or group them in one go.</p>
 
-<h2 id="boundaries">9. Boundaries and summaries</h2>
+<h2 id="boardview">9. The board view</h2>
+<p>The same topics, arranged by status instead of by structure. Open it with the columns
+icon in the dock. It is a second way of looking at one map, not a second document — there
+is nothing to keep in sync and nothing to export.</p>
+<p>Five columns: <strong>No status</strong>, <strong>To do</strong>, <strong>In progress</strong>,
+<strong>Blocked</strong>, <strong>Done</strong>. <strong>Drag a card to another column</strong>
+and that topic’s status marker changes; the map shows it immediately.</p>
+<ul>
+  <li>Cards sort by priority, then by their order in the map.</li>
+  <li>Each card shows its other markers and the topic it sits under, so you can tell two
+      similarly named topics apart.</li>
+  <li>Topics with no status get a column of their own rather than disappearing — that is
+      usually where unplanned work is hiding.</li>
+  <li>Double-tap a card to open the topic’s details.</li>
+</ul>
+<div class="note"><p>On a large map, focus a branch first and the board shows only that
+branch. Useful when a board has more topics than fit on a screen.</p></div>
+
+<h2 id="boundaries">10. Boundaries and summaries</h2>
 <p>These are the two ways to say something about a <em>group</em> of topics rather than one topic.</p>
 <p>A <strong>boundary</strong> draws a labelled outline around a topic and its whole branch — good for
 marking a subsystem, a service, or work belonging to one team. Long-press a topic and choose
@@ -216,7 +243,7 @@ marking a subsystem, a service, or work belonging to one team. Long-press a topi
 Long-press a parent and choose <strong>Summarize children</strong>, or pick
 <strong>Summarize siblings from here to…</strong> and then tap the last sibling to include.</p>
 
-<h2 id="connections">10. Connections</h2>
+<h2 id="connections">11. Connections</h2>
 <p>Nesting says <em>part of</em>. A connection says anything else: calls, reads from, triggers,
 depends on.</p>
 <p>To draw one, either drag the small handle under a topic onto another topic, or press the dock's
@@ -231,7 +258,7 @@ depends on.</p>
 still routes around any topic in the way. To put it back to automatic routing, double-tap the bend
 handle or choose <strong>Reset curve</strong>.</p>
 
-<h2 id="layouts">11. Layouts and style</h2>
+<h2 id="layouts">12. Layouts and style</h2>
 <p>From the <strong>View</strong> menu in the top bar:</p>
 <table>
   <tr><th>Layout</th><th>Behaviour</th></tr>
@@ -239,6 +266,11 @@ handle or choose <strong>Reset curve</strong>.</p>
   <tr><td>Logic chart</td><td>Arranges automatically, growing left to right.</td></tr>
   <tr><td>Mind map</td><td>Arranges automatically, balanced around the root on both sides.</td></tr>
 </table>
+<p>With Logic or Mind map chosen, <strong>Grows</strong> decides which way the tree runs:
+<strong>Sideways</strong> stacks children in a column and grows left to right;
+<strong>Downward</strong> puts children side by side and grows top to bottom, like an org chart.
+A wide map is often far easier to read downward. It does not appear for Free placement, where
+you are positioning things yourself.</p>
 <p>The same menu switches topics between <strong>Cards</strong> and the lighter
 <strong>Underline</strong> style, and toggles <strong>Colourful branches</strong>, which tints each
 branch of the tree differently.</p>
@@ -247,7 +279,7 @@ branch of the tree differently.</p>
 down on a phone to save battery won't change anything on your desktop. The sun/moon button in the top
 bar switches light and dark.</p>
 
-<h2 id="boards">12. Boards and templates</h2>
+<h2 id="boards">13. Boards and templates</h2>
 <p>One copy of Embedded holds as many boards as you like. Switch between them from the board menu
 next to the board name, which lists each board with its topic count, most recently edited first.</p>
 <p>Besides a blank board, there are templates to start from: <strong>Web app</strong>,
@@ -255,14 +287,14 @@ next to the board name, which lists each board with its topic count, most recent
 <strong>Welcome</strong> board. Each comes with a sensible structure already in place.</p>
 <p><strong>Delete this board…</strong> is at the bottom of the same menu, and asks first.</p>
 
-<h2 id="search">13. Search and outline</h2>
+<h2 id="search">14. Search and outline</h2>
 <p><kbd>Ctrl</kbd>+<kbd>F</kbd>, or the magnifier in the top bar, searches titles, descriptions and
 tags across the board. Choosing a result selects and centres that topic.</p>
 <p>The <strong>Outline</strong> button in the dock shows the board as an indented list. It's often the
 fastest way to read a large map, and you can type a whole indented outline into it to create many
 topics at once — paste indented text and each level of indentation becomes a level of nesting.</p>
 
-<h2 id="sync">14. Syncing devices</h2>
+<h2 id="sync">15. Syncing devices</h2>
 <p>Embedded has no servers and no account. Devices share a map through <strong>a folder you already
 sync</strong>, such as OneDrive or iCloud Drive.</p>
 <ol>
@@ -277,7 +309,7 @@ other device as soon as your storage provider syncs the file, usually within sec
 board wins. Avoid editing the <em>same board</em> on two devices at the same moment.</p></div>
 <p>Unlink at any time from the same menu; your maps stay on the device either way.</p>
 
-<h2 id="ai">15. Working with AI</h2>
+<h2 id="ai">16. Working with AI</h2>
 <p>Embedded has no AI built in and never sends your work anywhere. Instead it makes your map readable
 by whichever AI you already pay for. There are three routes.</p>
 
@@ -300,17 +332,18 @@ with proper tools rather than by editing JSON. Needs Node.js 18 or later.</p>
 it exposes cover listing and reading boards, creating boards and topics, adding whole outlines,
 updating and deleting topics, managing connections, and adding summaries.</p>
 
-<h2 id="export">16. Exporting</h2>
+<h2 id="export">17. Exporting</h2>
 <p>All from the share icon:</p>
 <table>
   <tr><td>Image (PNG)</td><td>A picture of the board. On iPhone and iPad this opens the share sheet, so you can save it to Photos or send it.</td></tr>
   <tr><td>Image (SVG)</td><td>Vector, stays sharp at any size.</td></tr>
   <tr><td>This board as Markdown</td><td>The structure as text.</td></tr>
+  <tr><td>This board as Mermaid</td><td>A <code>.mmd</code> flowchart. Paste it into a README, a pull request or anywhere that renders Mermaid, and the map becomes a diagram that lives in version control. Nesting becomes solid arrows, cross-links dotted ones carrying their label.</td></tr>
   <tr><td>Backup all boards</td><td>Every board as a <code>.json</code> file.</td></tr>
   <tr><td>Import backup…</td><td>Restores from that file. Imported boards are added alongside what you already have, never replacing it.</td></tr>
 </table>
 
-<h2 id="keys">17. Keyboard shortcuts <span class="tag win">Windows</span></h2>
+<h2 id="keys">18. Keyboard shortcuts <span class="tag win">Windows</span></h2>
 <table>
   <tr><th>Key</th><th>Does</th></tr>
   <tr><td><kbd>Tab</kbd></td><td>Add a child of the selected topic</td></tr>
@@ -332,7 +365,7 @@ updating and deleting topics, managing connections, and adding summaries.</p>
 <p>Pasting indented text onto the canvas creates a whole structure at once, one level of nesting per
 level of indentation.</p>
 
-<h2 id="touch">18. Touch gestures <span class="tag ios">iPhone / iPad</span></h2>
+<h2 id="touch">19. Touch gestures <span class="tag ios">iPhone / iPad</span></h2>
 <table>
   <tr><th>Gesture</th><th>Does</th></tr>
   <tr><td>Tap</td><td>Select</td></tr>
@@ -347,7 +380,7 @@ level of indentation.</p>
   <tr><td>Double-tap a line's bend handle</td><td>Reset its curve</td></tr>
 </table>
 
-<h2 id="updates">19. Updates</h2>
+<h2 id="updates">20. Updates</h2>
 <p><span class="tag win">Windows</span> The app checks for updates when it starts, downloads a new
 version in the background and offers to restart. Check manually from the share menu →
 <strong>Check for updates</strong>, or <kbd>Alt</kbd> then <strong>Help</strong>. Updating never
@@ -355,7 +388,7 @@ touches your boards.</p>
 <p><span class="tag ios">iPhone / iPad</span> Updates arrive through the App Store, or TestFlight for
 pre-release builds.</p>
 
-<h2 id="data">20. Your data</h2>
+<h2 id="data">21. Your data</h2>
 <p>Your maps live on your device. There are no accounts, no servers, no analytics and no tracking,
 and the app makes no network requests of its own apart from the Windows update check.</p>
 <p>If you link a sync folder, the files in it are handled by your storage provider under its own

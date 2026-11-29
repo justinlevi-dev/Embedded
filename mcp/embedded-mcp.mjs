@@ -141,6 +141,7 @@ const TOOLS = [
   { name: 'update_topic', description: 'Change a topic. Only the fields you pass are changed. parent:null un-nests it. boundary:"Label" draws a named group around its branch; boundary:null removes it.',
     inputSchema: { type: 'object', required: ['id'], properties: { ...boardArg, id: S('string', 'Topic id'), title: S('string', 'Title'), description: S('string', 'Details'),
       markers: S('array', 'Replace markers', { items: { type: 'string', enum: MARKERS } }), tags: S('array', 'Replace tags', { items: { type: 'string' } }),
+      links: S('array', 'Replace the links that point at what this topic describes: a URL, a repo path or an issue. Each item is an object with href and an optional label.', { items: { type: 'object' } }),
       color: S(['string', 'null'], 'Colour or null for automatic'), parent: S(['string', 'null'], 'New parent id, or null for top level'),
       collapsed: S('boolean', 'Fold its branch'), boundary: S(['string', 'null'], 'Boundary label or null') } },
     run: a => { const d = load(); const b = pickBoard(d, a.board); const n = node(b, a.id);
@@ -148,6 +149,7 @@ const TOOLS = [
       if (a.description !== undefined) n.description = String(a.description);
       if (a.markers !== undefined) setMarkers(n, a.markers);
       if (a.tags !== undefined) n.tags = a.tags.map(String);
+      if (a.links !== undefined) n.links = (a.links || []).map(r => ({ label: String(r.label || ''), href: String(r.href || '') })).filter(r => r.href);
       if (a.color !== undefined) { if (a.color && !PALETTE.includes(a.color)) throw new Error('Unknown colour'); n.color = a.color; }
       if (a.collapsed !== undefined) n.collapsed = !!a.collapsed;
       if (a.boundary !== undefined) n.boundary = a.boundary ? { label: String(a.boundary), color: null } : null;
@@ -260,6 +262,62 @@ const TOOLS = [
       return { board: b.name, arranged: placed, layout: 'free',
                canvas: `${Math.round(Math.max(...xs) - Math.min(...xs))} x ${Math.round(Math.max(...ys) - Math.min(...ys))}`,
                note: 'Board set to free placement so the arrangement stays. Drag anything to adjust.' }; } },
+
+  /* ---- drift ----
+     Reads NAMES ONLY: folder and file names, never file contents, never anything outside
+     the path it is given. It reports what looks unmatched so a person can judge it; name
+     matching is a hint, not a verdict. */
+  { name: 'check_drift', description: 'Compare a board against a project folder and report what looks out of step: topics with no matching file or folder, and folders with no matching topic. Reads names only, never file contents. Matching is by name, so treat the result as a prompt to look, not as a conclusion.',
+    inputSchema: { type: 'object', required: ['root'], properties: { ...boardArg,
+      root: S('string', 'Path to the project folder to compare against'),
+      depth: S('number', 'How many folder levels deep to look (default 2, max 4)') } },
+    run: a => {
+      const d = load(); const b = pickBoard(d, a.board);
+      const depth = Math.max(1, Math.min(4, a.depth || 2));
+      const SKIP = new Set(['node_modules','dist','build','out','coverage','vendor','target','bin','obj','venv','__pycache__','DerivedData','Pods','.git']);
+      const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const stem = n => { const i = n.lastIndexOf('.'); return i > 0 ? n.slice(0, i) : n; };
+      const found = [];
+      const walk = (dir, left) => {
+        if (found.length > 1200) return;
+        let ents; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+        for (const e of ents) {
+          if (e.name.startsWith('.') || SKIP.has(e.name)) continue;
+          if (e.isDirectory()) { found.push({ name: e.name, kind: 'folder' }); if (left > 1) walk(path.join(dir, e.name), left - 1); }
+          else found.push({ name: stem(e.name), kind: 'file' });
+        }
+      };
+      try { if (!fs.statSync(a.root).isDirectory()) throw new Error('not a folder'); }
+      catch { throw new Error('Cannot read a folder at ' + a.root); }
+      walk(a.root, depth);
+      if (!found.length) throw new Error('Nothing readable under ' + a.root);
+
+      const codeNames = new Map();
+      for (const f of found) { const k = norm(f.name); if (k && !codeNames.has(k)) codeNames.set(k, f); }
+      const topics = b.nodes.filter(n => !n.summary && (n.title || '').trim());
+      const topicKeys = new Set(topics.map(n => norm(n.title)).filter(Boolean));
+
+      const hit = k => { if (codeNames.has(k)) return true;
+        for (const c of codeNames.keys()) if (c.length > 2 && k.length > 2 && (c.includes(k) || k.includes(c))) return true;
+        return false; };
+      const inMapOnly = topics.filter(n => !hit(norm(n.title)))
+                              .map(n => ({ id: n.id, title: n.title, status: (n.markers || []).find(m => ['todo','doing','done','blocked'].includes(m)) || null }));
+      const inCodeOnly = [...codeNames.values()].filter(f => f.kind === 'folder')
+                              .filter(f => { const k = norm(f.name);
+                                 if (topicKeys.has(k)) return false;
+                                 for (const t of topicKeys) if (t.length > 2 && k.length > 2 && (t.includes(k) || k.includes(t))) return false;
+                                 return true; })
+                              .map(f => f.name);
+
+      /* A topic marked done with nothing matching it in the tree is the interesting case. */
+      const doneButMissing = inMapOnly.filter(t => t.status === 'done').map(t => t.title);
+      return {
+        board: b.name, scanned: found.length + ' names under ' + a.root + ' (depth ' + depth + ')',
+        topics: topics.length,
+        in_map_not_in_code: inMapOnly.slice(0, 60),
+        in_code_not_in_map: inCodeOnly.slice(0, 60),
+        marked_done_but_not_found: doneButMissing.slice(0, 30),
+        note: 'Matched on names only, so a topic named for a concept rather than a file will always look unmatched. Read this as a list to check, not as drift that definitely exists.' }; } },
 ];
 
 /* ---------------- MCP / JSON-RPC over stdio ---------------- */

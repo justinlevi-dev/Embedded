@@ -212,6 +212,8 @@ body.no-neon .fold{box-shadow:0 0 0 1px var(--nc)}
 .ol-dot.col{background:transparent;box-shadow:0 0 0 1.5px var(--c)}
 .ol-in{flex:1;border:0;background:transparent;padding:6px 2px;outline:none;font-size:13.5px;min-width:0}
 #olAdd{margin:6px 12px 12px}
+.haslink{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:var(--node);border:1px solid var(--hair);color:var(--muted);pointer-events:none}
+.haslink .i{width:10px;height:10px}
 #kanban{position:fixed;left:12px;right:12px;top:calc(var(--top) + 12px);bottom:calc(84px + var(--sab));z-index:26;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;animation:pop .2s}
 .kb-cols{flex:1;display:flex;gap:10px;overflow-x:auto;padding:4px 12px 12px;-webkit-overflow-scrolling:touch}
 .kb-col{flex:0 0 250px;display:flex;flex-direction:column;min-height:0;border-radius:14px;background:var(--fill);border:1px solid var(--hair)}
@@ -399,6 +401,8 @@ textarea.inp{resize:vertical;min-height:150px;line-height:1.55}
     <div class="fld"><span>Markers</span><div id="noMarkers"></div></div>
     <label class="fld"><span>Tags</span><input class="inp" id="noTags" placeholder="comma separated — e.g. mvp, backend, v2" spellcheck="false"></label>
     <label class="fld"><span>Details</span><textarea class="inp" id="noDesc" placeholder="What it is, what it does, requirements, notes… (Markdown is fine)"></textarea></label>
+    <label class="fld"><span>Links</span><textarea class="inp" id="noRefs" rows="2" placeholder="One per line — a URL, a repo path, an issue. Optional label first: API docs | https://…" spellcheck="false"></textarea></label>
+    <div class="fld" id="noRefList" hidden><span>Open</span><div class="links" id="noRefLinks"></div></div>
     <div class="fld"><span>Relationships</span><div class="links" id="noLinks"></div></div>
     <div class="sheet-foot">
       <button class="danger" id="noDelete">Delete</button>
@@ -829,6 +833,8 @@ function renderNodes(){
     const el=h('div',{class:`node ${kind}${ul?' ul':''}${isSel(n.id)?' selected':''}`,'data-id':n.id},
       h('div',{class:'n-row'}, n.markers.map(mkEl), h('span',{class:'n-title'+(n.title?'':' empty'),text:n.title||(n.summary?'Summary':'Untitled')})),
       n.tags.length?h('div',{class:'n-tags'},n.tags.map(t=>h('span',{text:t}))):null,
+      (n.links||[]).length?h('div',{class:'haslink',title:`${n.links.length} link${n.links.length>1?'s':''}`},
+        h('svg',{class:'i',viewBox:'0 0 20 20'},h('path',{d:'M8.5 11.5l3-3M7 9.5 5.2 11.3a2.5 2.5 0 0 0 3.5 3.5L10.5 13M9.5 7l1.8-1.8a2.5 2.5 0 0 1 3.5 3.5L13 10.5'}))):null,
       h('div',{class:'handle',title:'Drag to another topic to connect'}),
       kids.length?h('div',{class:'fold'+(n.collapsed?' collapsed':''),title:n.collapsed?'Show branch':'Hide branch',text:n.collapsed?String(descendants(n.id).length):'−'}):null);
     const c=D.color.get(n.id); el.style.setProperty('--nc',PALETTE[c]); if (c==='ink') el.style.setProperty('--on','var(--bg)');
@@ -1339,11 +1345,37 @@ function renderChips(){ const c=$('#chips'); c.textContent='';
   if (focusId){ const n=nodeById(focusId); c.append(h('div',{class:'chip glass'},`Focus: ${n?.title||'Untitled'}`,h('button',{onclick:()=>{ setFocus(null); fit(); },text:'Exit'}))); } }
 
 /* ---------------- topic sheet ---------------- */
-const noTitle=$('#noTitle'), noDesc=$('#noDesc'), noTags=$('#noTags');
+const noTitle=$('#noTitle'), noDesc=$('#noDesc'), noTags=$('#noTags'), noRefs=$('#noRefs');
+/* A link is {label, href}. One per line, "Label | target" or just the target.
+   The target can be a URL, a repo path or an issue reference - the map should be able
+   to point at the thing it describes without caring what kind of thing it is. */
+function parseRefs(text){
+  return String(text||'').split(String.fromCharCode(10)).map(l=>l.trim()).filter(Boolean).map(l=>{
+    const i=l.indexOf('|');
+    if (i>0) return {label:l.slice(0,i).trim(), href:l.slice(i+1).trim()};
+    return {label:'', href:l};
+  }).filter(r=>r.href);
+}
+function refsText(links){
+  return (links||[]).map(r=>r.label?r.label+' | '+r.href:r.href).join(String.fromCharCode(10));
+}
+function renderRefs(n){
+  const wrap=$('#noRefList'), box=$('#noRefLinks'); box.textContent='';
+  const links=n.links||[];
+  wrap.hidden=!links.length;
+  for (const r of links){
+    const web=/^https?:/i.test(r.href);
+    box.append(h('button',{class:'lk',title:r.href,onclick:()=>{
+      if (web){ if (NATIVE||window.EmbeddedDesktop) location.href=r.href; else window.open(r.href,'_blank','noopener'); }
+      else { writeClipboard(r.href); toast('Copied '+r.href); }
+    }}, r.label||r.href));
+  }
+}
 function openNode(id){
   closeEdge(); closeMenus(); closeCtx(); const n=nodeById(id); if (!n) return; editingNode=id;
   $('#noId').textContent=n.id+(n.summary?' · summary':n.floating?' · floating note':'');
   noTitle.value=n.title; noDesc.value=n.description; noTags.value=n.tags.join(', ');
+  noRefs.value=refsText(n.links); renderRefs(n);
   renderSwatches($('#noColors'),n.color,true,c=>{ n.color=c; save(); scheduleCanvas(); });
   renderMkChips(n); renderLinks(n); $('#nodeOverlay').hidden=false;
   if (!n.title && !COARSE) setTimeout(()=>noTitle.focus(),30);
@@ -1377,6 +1409,7 @@ function renderLinks(n){
 noTitle.addEventListener('input',()=>{ nodeById(editingNode).title=noTitle.value; save(); });
 noDesc.addEventListener('input',()=>{ nodeById(editingNode).description=noDesc.value; save(); });
 noTags.addEventListener('input',()=>{ nodeById(editingNode).tags=noTags.value.split(',').map(s=>s.trim()).filter(Boolean); save(); });
+noRefs.addEventListener('input',()=>{ const n=nodeById(editingNode); n.links=parseRefs(noRefs.value); save(); renderRefs(n); refresh(); });
 noTitle.addEventListener('keydown',e=>{ if (e.key==='Enter'){ e.preventDefault(); noDesc.focus(); } });
 $('#nodeOverlay').addEventListener('pointerdown',e=>{ if (e.target.id==='nodeOverlay') closeNode(); });
 $('#noClose').onclick=closeNode;
@@ -1893,6 +1926,7 @@ function buildShareMenu(m){
     mBtn('Image (PNG)',()=>exportImage('png')),
     mBtn('Image (SVG)',()=>exportImage('svg')),
     mBtn('This board as Markdown',()=>download(`${slug(board().name)}.md`,exportMarkdown([board()]),'text/markdown')),
+    mBtn('This board as Mermaid',()=>download(`${slug(board().name)}.mmd`,exportMermaid(),'text/plain'),{sub:'for README / PR'}),
     mBtn('Backup all boards',()=>download(`embedded-backup-${new Date().toISOString().slice(0,10)}.json`,Sync.payload(),'application/json'),{sub:'.json'}),
     mBtn('Import backup…',()=>$('#importFile').click(),{sub:'.json'}));
   m.append(h('div',{class:'label',text:'Help'}),
@@ -1967,6 +2001,33 @@ function exportImage(kind){
 }
 
 /* ---------------- Markdown export (structured for AI agents) ---------------- */
+/* Mermaid, so a map can live in a README or a pull request and be reviewed as text.
+   Nesting becomes solid arrows, cross-links dotted ones carrying their label.
+   Escapes are built with fromCharCode so no backslash survives into this file. */
+function exportMermaid(b){
+  b=b||board();
+  const NL=String.fromCharCode(10), CR=String.fromCharCode(13), MID=String.fromCharCode(183);
+  const esc=t=>{ let x=String(t==null?'':t);
+    x=x.split('"').join("'").split(CR).join(' ').split(NL).join(' ').trim();
+    return x||'Untitled'; };
+  const vis=b.nodes.filter(n=>!n.summary);
+  const out=['flowchart '+(b.orientation==='vertical'?'TD':'LR')];
+  for (const n of vis){
+    const marks=(n.markers||[]).map(m=>MK_SHORT[m]).filter(Boolean).join(' '+MID+' ');
+    out.push('  '+n.id+'["'+esc(n.title)+(marks?'<br/>'+marks:'')+'"]');
+  }
+  const ids=new Set(vis.map(n=>n.id));
+  for (const n of vis) if (n.parent && ids.has(n.parent)) out.push('  '+n.parent+' --> '+n.id);
+  for (const e of b.edges){
+    if (!ids.has(e.from)||!ids.has(e.to)) continue;
+    const lab=e.label?'|"'+esc(e.label)+'"|':'';
+    if (e.direction==='none') out.push('  '+e.from+' -.- '+e.to);
+    else if (e.direction==='both') out.push('  '+e.from+' <-.-> '+e.to);
+    else out.push('  '+e.from+' -.->'+lab+' '+e.to);
+  }
+  for (const n of vis) if (n.boundary) out.push('  %% boundary: '+esc(n.boundary.label)+' around '+n.id);
+  return out.join(NL)+NL;
+}
 function exportMarkdown(boards){
   const L=[], quote=t=>(t||'').trim()?t.trim().split('\n').map(l=>'> '+l).join('\n'):'> _(empty — not written yet)_';
   L.push('# Embedded export','',`_Exported ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC · ${boards.length} board(s)_`,'',
@@ -1978,6 +2039,7 @@ function exportMarkdown(boards){
 '- **Boundaries** are named groups drawn around a topic and its branch (e.g. a layer, subsystem, release scope).',
 '- **Summaries** (Σ) bracket several sibling topics and name what they add up to.',
 '- **Markers**: priority (P1 high → P3 low), status (to do / in progress / done / blocked) and flags (risk, open question, security-sensitive, decision needed, idea). **Tags** are free-form labels.',
+'- **Links** on a topic point at the thing it describes: a URL, a repository path or an issue reference.',
 '- **Floating notes** are standalone notes / constraints not attached to the hierarchy.',
 '- Colours are visual grouping only. IDs are unique within a board. Canvas positions are omitted — layout carries no meaning.',
 '- Anything marked _(empty — not written yet)_ was left blank: ask rather than assume. Items under **Open items** need decisions or work.',
@@ -2019,6 +2081,7 @@ function exportMarkdown(boards){
       if (rel.length) L.push(`- **Connections:** ${rel.join('; ')}`);
       if (n.color) L.push(`- **Colour:** ${n.color} (set by user)`);
       L.push('','**Description:**','',quote(n.description),'');
+      if ((n.links||[]).length) L.push('**Links:**','',...n.links.map(r=>`- ${r.label?r.label+': ':''}${r.href}`),'');
     }
     if (edges.length){ L.push('## Connections','');
       for (const e of edges){ L.push(`### ${e.id} · ${nm(e.from)} ${{forward:'→',both:'↔',none:'—'}[e.direction]||'→'} ${nm(e.to)}`,'',

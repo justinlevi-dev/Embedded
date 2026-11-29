@@ -29,6 +29,20 @@ change in the iOS app. Shipping that while an iOS build is in App Store review w
 a desktop release that the phone cannot read. Do it when the sync risk actually bites, or
 alongside a planned iOS release, not before.
 
+## On main but not in any release
+
+Shipped nothing since **1.0.5** (tag `v1.0.5`, Windows release published, iOS build in
+TestFlight). Sitting on `main` unreleased:
+
+- **`70d9ed7` - the outline indent no longer swallows its own titles.** A flat 18px per
+  nesting level inside a 340px panel left a 14-level branch with 59px of title box and a
+  40-level one with 4px. Held back deliberately to batch with whatever else turns up; both
+  platforms need it, since `app/index.html` is shared.
+
+Both fixes already in 1.0.5, for the record: `dc6af28` (long lines detour around topics
+instead of cutting a diagonal through them) and `8599ff1` (no bend position can make a
+line double back along itself).
+
 ## Carried to the next iOS build
 
 `app/index.html` is shared, so the board view, orientation, links and Mermaid export are

@@ -7,18 +7,48 @@ Phone ↔ desktop sharing uses **a folder you already sync** (OneDrive, iCloud D
 
 ```
 Embedded/
-  app/index.html                 the whole app (desktop + iOS share this file)
+  app/index.html                 the whole app (Windows + iOS share this file)
+  desktop/                       Windows app: Electron shell, installer, auto-update
   ios/                           iOS wrapper: SwiftUI + WKWebView + native folder bridge (XcodeGen spec)
   mcp/embedded-mcp.mjs            MCP server for Claude / Codex / Cursor / VS Code …  (Node 18+, no dependencies)
-  .github/workflows/ios-testflight.yml   builds + uploads to TestFlight on GitHub's Macs (no Mac needed)
+  docs/index.html                privacy policy page served by GitHub Pages
+  .github/workflows/ios-testflight.yml    builds + uploads to TestFlight on GitHub's Macs (no Mac needed)
+  .github/workflows/windows-release.yml   builds the Windows installer + publishes it to Releases
   PRIVACY.md                     privacy policy (App Store requires a URL to one)
+  RELEASE.md                     step-by-step App Store publishing walkthrough
   HANDOFF.md                     status + next steps for whoever (or whichever Claude) picks this up
 ```
 
 ## Desktop (Windows)
 
-Double-click `app/index.html`, which opens it in Edge or Chrome. Pin the tab, or use Edge's **⋯ → Apps → Install this site as an app** for a window of its own.
-Everything autosaves in the browser. **⋯ → Wipe all data** clears it.
+Embedded installs as a normal Windows application.
+
+1. Download **`Embedded-Setup-<version>.exe`** from the
+   [Releases page](https://github.com/justinlevi-dev/Embedded/releases).
+2. Run it. The installer lets you choose the folder, and creates Start menu and
+   desktop shortcuts. It installs for the current user, so **no administrator prompt**.
+3. Uninstall any time from **Settings → Apps → Installed apps → Embedded**, or from the
+   Start menu entry.
+
+**Updates install themselves.** On launch the app checks the Releases page; a new version
+downloads in the background and offers to restart. Your boards are never touched by an
+update. Check manually with **Help → Check for Updates…**.
+
+> Windows SmartScreen will warn the first time you run the installer, because it isn't
+> code-signed (a certificate costs a few hundred dollars a year). Click **More info →
+> Run anyway**. Signing can be added later without changing anything else.
+
+Uninstalling leaves your boards in place, so reinstalling picks up where you left off. To
+remove everything, use **⋯ → Wipe all data** in the app before uninstalling.
+
+### Running from source, or building the installer yourself
+
+```powershell
+cd desktop
+npm install
+npm start          # run the app from source
+npm run dist       # build dist/Embedded-Setup-<version>.exe
+```
 
 ## Sync phone ↔ desktop (no servers)
 
@@ -26,7 +56,9 @@ Everything autosaves in the browser. **⋯ → Wipe all data** clears it.
 2. **iPhone/iPad:** same menu → **Link a sync folder…** → pick the same folder in the Files picker (OneDrive appears there once the OneDrive iOS app is installed).
 3. Both sides now read and write `embedded.json` in that folder. Changes show up on the other device as soon as the provider syncs the file, usually seconds.
 
-Notes: boards merge per board, and the most recently edited board wins. Avoid editing the *same board* on two devices at the same moment. After a browser restart, desktop may ask you to click **Reconnect** once (a browser security rule).
+Notes: boards merge per board, and the most recently edited board wins. Avoid editing the *same board* on two devices at the same moment.
+
+In the **installed Windows app** the folder stays linked across restarts. If you instead open `app/index.html` in a browser tab, the browser forgets the permission each restart and the app asks you to click **Reconnect** once — a browser security rule the installed app isn't subject to.
 
 ## AI access (uses each person's own AI subscription)
 

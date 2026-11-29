@@ -1,0 +1,49 @@
+# Builds the installable Windows app and publishes it to GitHub Releases,
+# which is also the feed electron-updater reads for versioned updates.
+#
+# Run it from the Actions tab, or push a tag like v1.0.0 (the same tag also
+# triggers the iOS → TestFlight workflow, so one tag ships both platforms).
+#
+# No secrets to configure: GITHUB_TOKEN is provided automatically.
+name: Windows → Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write        # needed to create the release and upload the installer
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build installer and publish to Releases
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --publish always
+
+      # Also keep the installer as a workflow artifact, so a build can be
+      # downloaded and tested without publishing a release first.
+      - name: Upload installer as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Embedded-Windows-Setup
+          path: desktop/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30

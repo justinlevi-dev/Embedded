@@ -2,8 +2,12 @@
 ios/Embedded.xcodeproj/
 ios/Embedded/Info.plist
 # build / OS junk
-build/
+/build/
 DerivedData/
+desktop/dist/
+desktop/node_modules/
+# ...but desktop/build holds the installer icon, which must be committed
+!desktop/build/
 .DS_Store
 Thumbs.db
 node_modules/

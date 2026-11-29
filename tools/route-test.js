@@ -63,6 +63,21 @@ const HELPERS = `
     save(false,false); renderAll();
     return {b, ids};
   }
+  /* Two runs along the same line in opposite directions: the path overlaps itself. */
+  function selfOverlap(d){
+    const runs = runsOf(d).map(g => {
+      const a = g[0], b = g[1], dx = b[0]-a[0], dy = b[1]-a[1];
+      return Math.abs(dx) >= Math.abs(dy)
+        ? {h:1, c:(a[1]+b[1])/2, lo:Math.min(a[0],b[0]), hi:Math.max(a[0],b[0]), s:Math.sign(dx)}
+        : {h:0, c:(a[0]+b[0])/2, lo:Math.min(a[1],b[1]), hi:Math.max(a[1],b[1]), s:Math.sign(dy)};
+    });
+    for (let i = 0; i < runs.length; i++) for (let j = i+1; j < runs.length; j++){
+      const u = runs[i], v = runs[j];
+      if (u.h === v.h && u.s !== v.s && Math.abs(u.c-v.c) <= 14 &&
+          Math.min(u.hi,v.hi) - Math.max(u.lo,v.lo) > 24) return true;
+    }
+    return false;
+  }
   const pathOf = id => document.querySelector('.edge[data-id="' + id + '"] .line').getAttribute('d');
 `;
 
@@ -81,7 +96,7 @@ app.whenReady().then(async () => {
     const d = pathOf('e1');
     const t0 = performance.now();
     for (let i=0;i<5;i++) viaPath(boxOf(A), boxOf(B), b.edges[0].via, allBoxes());
-    return {d, diag: diagonals(d), runs: runsOf(d).length,
+    return {d, diag: diagonals(d), runs: runsOf(d).length, overlap: selfOverlap(d),
             cross: crossings(d, A, B), ms: (performance.now()-t0)/5,
             via: viaPoint(boxOf(A), boxOf(B), b.edges[0].via)};
   `);
@@ -90,6 +105,7 @@ app.whenReady().then(async () => {
   ok('actually detours rather than going straight', wide.runs >= 5, 'runs=' + wide.runs);
   ok('cuts through no topic', wide.cross.length === 0, wide.cross.join(','));
   ok('routes in under 60ms', wide.ms < 60, wide.ms.toFixed(1) + 'ms');
+  ok('does not overlap itself', wide.overlap === false);
 
   console.log('--- the bend you dragged is still honoured ---');
   const near = await run(`
@@ -140,6 +156,38 @@ app.whenReady().then(async () => {
   `);
   console.log('    runs=' + tree.runs + ' diagonals=' + tree.diag + ' crossings=' + tree.cross.length);
   ok('a long tree line clears the topics between', tree.cross.length === 0, tree.cross.join(','));
+
+  console.log('--- no bend position makes a line overlap itself ---');
+  /* A bend is a point the route must touch. Park one where neither end can carry
+     on afterwards and the route used to spike out to it and come straight back,
+     drawing two lines a few pixels apart that read as one thick one. Which bends
+     do that depends on how A* breaks ties, so sweep the whole plane rather than
+     guessing at one. 10 of these 400 overlapped before the guard went in. */
+  const sweep = await run(`
+    const b = newBoard('R','free'); S.boards=[b]; S.current=b.id; save(false,false); renderAll();
+    const a = createNode({title:'Start'}); a.x=60;   a.y=300;
+    const z = createNode({title:'End'});   z.x=1700; z.y=300;
+    for (let r=0;r<7;r++) for (let c=0;c<13;c++){
+      const n = createNode({title:'F'+r+'-'+c}); n.x=250+c*110; n.y=300+r*56;
+    }
+    save(false,false); renderAll();
+    const A = boxOf(a.id), Z = boxOf(z.id), boxes = allBoxes();
+    let seed = 99; const rnd = () => (seed = (seed*1103515245+12345) & 0x7fffffff) / 0x7fffffff;
+    const bad = [];
+    let slowest = 0;
+    for (let k = 0; k < 400; k++){
+      const via = {dx: -900 + rnd()*1800, dy: -500 + rnd()*1400};
+      const t0 = performance.now();
+      const d = viaPath(A, Z, via, boxes);
+      slowest = Math.max(slowest, performance.now() - t0);
+      if (selfOverlap(d)) bad.push({V: viaPoint(A, Z, via).map(Math.round), d: d.slice(0, 200)});
+    }
+    return {bad, tried: 400, slowest};
+  `);
+  console.log('    ' + sweep.bad.length + ' of ' + sweep.tried + ' overlapped, slowest ' + sweep.slowest.toFixed(1) + 'ms');
+  for (const x of sweep.bad.slice(0, 3)) console.log('      bend ' + x.V + '  ' + x.d);
+  ok('no bend position produces a self-overlapping line', sweep.bad.length === 0, sweep.bad.length + ' of ' + sweep.tried);
+  ok('the sweep stays responsive throughout', sweep.slowest < 60, sweep.slowest.toFixed(1) + 'ms');
 
   console.log('--- a board too scattered to search gives up quickly ---');
   const huge = await run(`

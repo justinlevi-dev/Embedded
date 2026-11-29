@@ -31,25 +31,18 @@ alongside a planned iOS release, not before.
 
 ## On main but not in any release
 
-Shipped nothing since **1.0.5** (tag `v1.0.5`, Windows release published, iOS build in
-TestFlight). Sitting on `main` unreleased:
+Nothing. Everything on `main` is in **1.0.6** (tag `v1.0.6`, Windows release
+published, iOS build in TestFlight awaiting assignment to the tester group).
 
-- **`2dd3aaf` - selection emphasis.** A flare settling into a breath with glow on,
-  a halo ring and a travelling dash with glow off, neither under reduced motion.
-- **`70d9ed7` - the outline indent no longer swallows its own titles.** A flat 18px per
-  nesting level inside a 340px panel left a 14-level branch with 59px of title box and a
-  40-level one with 4px. Held back deliberately to batch with whatever else turns up; both
-  platforms need it, since `app/index.html` is shared.
+Shipped in 1.0.6: `2dd3aaf` selection emphasis, `70d9ed7` the outline indent fix.
+Shipped in 1.0.5: `dc6af28` long lines detour around topics rather than cutting a
+diagonal through them, `8599ff1` no bend position can make a line double back.
 
 Tried and dropped on the way to the selection work: a mirrored ripple travelling
 outward from a selected connector, built as the path stroked wide with a hole
 masked down its centre. It renders, but the gradient that fades its ends paints
 black on first build and only appears once something re-touches it - a stale
 rasterisation in Chromium, not a bug in the markup. Flow replaced it.
-
-Both fixes already in 1.0.5, for the record: `dc6af28` (long lines detour around topics
-instead of cutting a diagonal through them) and `8599ff1` (no bend position can make a
-line double back along itself).
 
 ## Carried to the next iOS build
 

@@ -36,28 +36,26 @@ jobs:
           mkdir -p "$RUNNER_TEMP/keys"
           echo "${{ secrets.ASC_KEY_P8_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey.p8"
 
-      - name: Archive (cloud-managed signing)
+      - name: Archive (unsigned)
         working-directory: ios
+        # Deliberately archives WITHOUT signing, then signs during export.
+        #
+        # Signing here fights Xcode: automatic signing picks an "Apple Development"
+        # identity, whose profile can only be issued for devices registered to the
+        # team - and a CI runner has none, so it fails with "your team has no devices".
+        # Overriding CODE_SIGN_IDENTITY to "Apple Distribution" is then rejected as a
+        # conflicting setting. The archive does not need to be signed at all: the
+        # export step below signs it, and its method (app-store-connect) makes the
+        # distribution intent unambiguous, so no device ever has to exist.
         run: |
           xcodebuild archive \
             -project Embedded.xcodeproj -scheme Embedded -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Embedded.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
-            -authenticationKeyID "${{ secrets.ASC_KEY_ID }}" \
-            -authenticationKeyIssuerID "${{ secrets.ASC_ISSUER_ID }}" \
             DEVELOPMENT_TEAM="${{ secrets.TEAM_ID }}" \
             PRODUCT_BUNDLE_IDENTIFIER="${{ vars.BUNDLE_ID }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution"
-          # CODE_SIGN_IDENTITY is what makes this an App Store build. Without it,
-          # automatic signing falls back to "Apple Development", and a development
-          # profile can only be minted for devices registered to the team - so a CI
-          # machine with no registered devices fails with "your team has no devices
-          # from which to generate a provisioning profile". A distribution profile
-          # needs no devices, which is exactly what building without a Mac requires.
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Export and upload to App Store Connect
         run: |

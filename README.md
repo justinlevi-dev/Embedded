@@ -1,7 +1,8 @@
 # Embedded
 
 A neon, touch-friendly mind map for planning software, built to hand off to AI.
-One web app (`app/index.html`) runs on **Windows desktop** (Chrome/Edge) and inside a thin **iOS/iPadOS** app.
+One app, two platforms: an **installable Windows app** and an **iPhone/iPad** app, both
+running the same single-file web app (`app/index.html`).
 Phone ↔ desktop sharing uses **a folder you already sync** (OneDrive, iCloud Drive, …). There are no servers and no exporting.
 **Any AI** you already pay for can read and edit maps through that folder or the included MCP server.
 

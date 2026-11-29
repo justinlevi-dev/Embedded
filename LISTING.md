@@ -75,6 +75,28 @@ Free. No in-app purchases, no advertising, no upsell.
 ```
 _2,367 characters._
 
+## Fields on the **App Information** page, not the version page
+
+These live in the left sidebar under **General → App Information**, which is why they are
+easy to miss while filling in the version page.
+
+**Subtitle** — paste the subtitle from above.
+
+**Privacy Policy URL**
+```
+https://justinlevi-dev.github.io/Embedded/
+```
+
+**Content Rights** — answer **No**; the app contains no third-party content.
+
+## Copyright  _(version page, General Information, near the bottom)_
+
+```
+2026 Justin Harris
+```
+Apple's format is the year the rights were obtained followed by the owner. Do **not** type
+a © symbol — App Store Connect adds one.
+
 ## URLs
 
 | Field | Value |

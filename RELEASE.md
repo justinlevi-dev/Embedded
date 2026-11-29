@@ -222,14 +222,55 @@ Repeat for 3–5 views (a full map, a folded branch, the AI export, the node edi
 
 ---
 
+## Shipping the Windows app
+
+The Windows side is independent of Apple and has no approval step — you control when a
+version goes out.
+
+**One tag ships both platforms.** Pushing `v1.0.0` triggers the iOS build *and* the
+Windows build.
+
+1. Bump `version` in `desktop/package.json` (and `MARKETING_VERSION` in `ios/project.yml`
+   to match, so the two platforms stay in step).
+2. Commit, then `git tag v1.0.1 && git push --tags`.
+3. **Actions → Windows → Release** produces `Embedded-Setup-1.0.1.exe` and creates a
+   **draft** release.
+4. Go to **Releases**, write a short note about what changed, and click
+   **Publish release**.
+
+> Step 4 is not optional. `electron-updater` only sees *published* releases, so a draft
+> ships to nobody. The draft is deliberate: it gives you a moment to check the installer
+> before anyone's app offers to update itself.
+
+Installed copies check the Releases page on launch, download a newer version in the
+background, and offer to restart. Nothing touches the user's boards.
+
+### Code signing (optional, costs money)
+
+The installer is unsigned, so Windows SmartScreen shows a "Windows protected your PC"
+warning on first run until the file builds reputation. Users click **More info → Run
+anyway**. To remove it you need an OV or EV code-signing certificate (roughly
+$200–400/year from a CA). With one, add `CSC_LINK` and `CSC_KEY_PASSWORD` as repo
+secrets and electron-builder signs automatically — no other change needed.
+
+For a free tool, shipping unsigned is a normal and reasonable choice.
+
+---
+
 ## Shipping updates after 1.0
 
+Both platforms ride on one tag. The routine:
+
 1. Make your changes, commit.
-2. Bump `MARKETING_VERSION` in `ios/project.yml` (e.g. `1.0.1`).
-   The build number comes from the Actions run number automatically — don't touch it.
-3. `git tag v1.0.1 && git push --tags` — the tag triggers the workflow by itself.
-4. New build appears in TestFlight. Test it.
-5. In App Store Connect, create the new version, select the build, submit.
+2. Bump the version in **both** places so they stay in step:
+   - `ios/project.yml` → `MARKETING_VERSION: "1.0.1"`
+   - `desktop/package.json` → `"version": "1.0.1"`
+
+   The iOS *build number* comes from the Actions run number automatically — don't touch it.
+3. `git tag v1.0.1 && git push --tags` — this fires both workflows.
+4. **Windows:** publish the draft release (see above). Done; users update themselves.
+5. **iOS:** the new build appears in TestFlight. Test it, then in App Store Connect
+   create the new version, select the build, and submit for review.
 
 ---
 

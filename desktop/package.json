@@ -59,8 +59,7 @@
       {
         "provider": "github",
         "owner": "justinlevi-dev",
-        "repo": "Embedded",
-        "releaseType": "draft"
+        "repo": "Embedded"
       }
     ]
   },

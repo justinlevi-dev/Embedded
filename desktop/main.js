@@ -87,22 +87,45 @@ function wirePermissions() {
 
 // ---------- updates ----------
 // electron-updater reads the feed published by electron-builder to GitHub Releases.
-// Silent by design: it downloads in the background and installs on the next launch.
-function wireUpdates({ interactive = false } = {}) {
-  let updater;
-  try {
-    updater = require('electron-updater').autoUpdater;
-  } catch {
-    if (interactive) dialog.showMessageBox({ message: 'Update support is not available in this build.' });
-    return;
-  }
-  if (isDev) {
-    if (interactive) dialog.showMessageBox({ message: 'Updates are disabled while running from source.' });
-    return;
-  }
+// It downloads in the background and installs on the next launch.
+let updater = null;          // the module, resolved once
+let updaterReady = false;    // handlers attached?
+let interactiveCheck = false;
+
+function getUpdater() {
+  if (updater !== null) return updater;
+  try { updater = require('electron-updater').autoUpdater; }
+  catch { updater = false; return false; }
+
   updater.autoDownload = true;
   updater.autoInstallOnAppQuit = true;
+
+  // An EventEmitter with no 'error' listener throws when it emits one, so this
+  // handler is attached unconditionally and before any check runs.
+  updater.on('error', err => {
+    if (interactiveCheck && mainWindow && !mainWindow.isDestroyed()) {
+      dialog.showMessageBox(mainWindow, {
+        type: 'error',
+        title: 'Update check failed',
+        message: 'Could not check for updates.',
+        detail: String(err && err.message ? err.message : err),
+      });
+    }
+    interactiveCheck = false;   // offline, or no release published yet — not worth nagging
+  });
+
+  updater.on('update-not-available', () => {
+    if (interactiveCheck && mainWindow && !mainWindow.isDestroyed()) {
+      dialog.showMessageBox(mainWindow, {
+        title: 'No update available',
+        message: `Embedded ${app.getVersion()} is the latest version.`,
+      });
+    }
+    interactiveCheck = false;
+  });
+
   updater.on('update-downloaded', info => {
+    interactiveCheck = false;
     if (!mainWindow || mainWindow.isDestroyed()) return;
     dialog.showMessageBox(mainWindow, {
       type: 'info',
@@ -114,15 +137,23 @@ function wireUpdates({ interactive = false } = {}) {
       detail: 'Your boards are untouched by updating.',
     }).then(({ response }) => { if (response === 0) updater.quitAndInstall(); });
   });
-  if (interactive) {
-    updater.once('update-not-available', () => {
-      dialog.showMessageBox(mainWindow, { message: `Embedded ${app.getVersion()} is the latest version.` });
-    });
-    updater.once('error', err => {
-      dialog.showMessageBox(mainWindow, { type: 'error', message: 'Could not check for updates.', detail: String(err) });
-    });
+
+  updaterReady = true;
+  return updater;
+}
+
+function checkForUpdates({ interactive = false } = {}) {
+  const up = getUpdater();
+  if (!up || !updaterReady) {
+    if (interactive) dialog.showMessageBox({ message: 'Update support is not available in this build.' });
+    return;
   }
-  updater.checkForUpdates().catch(() => { /* offline is not an error worth surfacing */ });
+  if (isDev) {
+    if (interactive) dialog.showMessageBox({ message: 'Updates are disabled while running from source.' });
+    return;
+  }
+  interactiveCheck = interactive;
+  up.checkForUpdates().catch(() => { /* handled by the 'error' listener above */ });
 }
 
 function buildMenu() {
@@ -153,7 +184,7 @@ function buildMenu() {
     {
       label: 'Help',
       submenu: [
-        { label: 'Check for Updates…', click: () => wireUpdates({ interactive: true }) },
+        { label: 'Check for Updates…', click: () => checkForUpdates({ interactive: true }) },
         {
           label: 'Project page',
           click: () => shell.openExternal('https://github.com/justinlevi-dev/Embedded'),
@@ -187,7 +218,7 @@ if (!app.requestSingleInstanceLock()) {
     wirePermissions();
     buildMenu();
     createWindow();
-    wireUpdates();
+    checkForUpdates();
     app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
   });
 

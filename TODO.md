@@ -36,6 +36,41 @@ already in the iOS code path. They reach phones whenever the next iOS build is m
 is nothing to port. MCP tooling is desktop-only by nature, since iOS cannot run a local
 MCP server at all.
 
+## Native menu items that exist only behind Alt
+
+The desktop shell hides the native menu bar (`autoHideMenuBar`) so it does not sit on top
+of the app's own header. Pressing Alt reveals File / Edit / View / Help, but nobody will
+guess that. *Check for updates* was moved into the app's own menu already; the rest was not.
+
+Audit of what is actually stranded:
+
+| Native menu item | Reachable in the app? |
+|---|---|
+| Undo, Redo | Yes, in the dock |
+| Cut, Copy, Paste, Select all | Yes, Chromium handles these in text fields regardless |
+| Zoom in / out / reset | Effectively, the canvas has its own zoom control |
+| Check for updates | Yes, added to the share menu |
+| **Full screen** | **No** |
+| **About (version)** | **No** |
+| **Project page** | **No** |
+| Reload, Toggle DevTools | No, and that is fine - developer tools |
+| Quit | No, the window close button does it |
+
+### Suggested approach
+
+Keep the hidden native menu rather than removing it. It costs nothing, and it is what makes
+F11, Ctrl+R and the clipboard accelerators work, and what a screen reader can navigate.
+The rule should be that **nothing lives only there**.
+
+So add to the app's share menu, under Help and desktop-only:
+
+- **Full screen** (note F11 beside it, which already works through the hidden menu)
+- **About Embedded**, showing the version - the native About dialog can carry a
+  *Project page* button, which saves a separate menu row
+
+That needs `fullscreen()` and `about()` on the preload bridge, two `ipcMain` handlers, and
+the existing About dialog pulled out of `buildMenu` into a function both menus call.
+Small and self-contained; it was scoped but deliberately not built yet.
 ## Smaller things noticed
 
 - The board view's **No status** column fills with branch headings (`Team`, `Settings`)

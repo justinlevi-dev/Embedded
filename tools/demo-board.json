@@ -1,0 +1,390 @@
+{
+ "format": "embedded",
+ "version": 3,
+ "deleted": [],
+ "boards": [
+  {
+   "id": "b_6yv35825",
+   "name": "Habit Tracker",
+   "created": 1795920439254,
+   "updated": 1795920439280,
+   "v": 3,
+   "layout": "mindmap",
+   "nodeStyle": "card",
+   "branchColors": true,
+   "nextNode": 19,
+   "nextEdge": 5,
+   "nextSum": 2,
+   "view": {
+    "x": null,
+    "y": null,
+    "k": 1
+   },
+   "nodes": [
+    {
+     "id": "n1",
+     "title": "Habit Tracker",
+     "description": "",
+     "color": null,
+     "parent": null,
+     "order": 0,
+     "collapsed": false,
+     "markers": [],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 0,
+     "y": 120
+    },
+    {
+     "id": "n2",
+     "title": "iOS app",
+     "description": "",
+     "color": null,
+     "parent": "n1",
+     "order": 0,
+     "collapsed": false,
+     "markers": [],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 220,
+     "y": 120
+    },
+    {
+     "id": "n3",
+     "title": "Onboarding",
+     "description": "",
+     "color": null,
+     "parent": "n2",
+     "order": 0,
+     "collapsed": false,
+     "markers": [
+      "p2",
+      "done"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 120
+    },
+    {
+     "id": "n4",
+     "title": "Today view",
+     "description": "The screen people open twenty times a day. Must render instantly from the local store, never wait on the network.",
+     "color": null,
+     "parent": "n2",
+     "order": 1,
+     "collapsed": false,
+     "markers": [
+      "p1",
+      "doing"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 164
+    },
+    {
+     "id": "n5",
+     "title": "Streak calendar",
+     "description": "",
+     "color": null,
+     "parent": "n2",
+     "order": 2,
+     "collapsed": false,
+     "markers": [
+      "p2",
+      "todo"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 208
+    },
+    {
+     "id": "n6",
+     "title": "Reminders",
+     "description": "",
+     "color": null,
+     "parent": "n2",
+     "order": 3,
+     "collapsed": false,
+     "markers": [
+      "p3",
+      "todo",
+      "idea"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 252
+    },
+    {
+     "id": "n7",
+     "title": "Sync service",
+     "description": "",
+     "color": null,
+     "parent": "n1",
+     "order": 1,
+     "collapsed": false,
+     "markers": [],
+     "tags": [],
+     "floating": false,
+     "boundary": {
+      "label": "Backend",
+      "color": null
+     },
+     "x": 220,
+     "y": 164
+    },
+    {
+     "id": "n8",
+     "title": "Auth",
+     "description": "",
+     "color": null,
+     "parent": "n7",
+     "order": 0,
+     "collapsed": false,
+     "markers": [
+      "p1",
+      "done",
+      "security"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 164
+    },
+    {
+     "id": "n9",
+     "title": "Conflict resolution",
+     "description": "Two devices editing the same day offline. Last-write-wins loses data here, so this needs a real merge rule before launch.",
+     "color": null,
+     "parent": "n7",
+     "order": 1,
+     "collapsed": false,
+     "markers": [
+      "p1",
+      "blocked",
+      "risk"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 208
+    },
+    {
+     "id": "n10",
+     "title": "Push notifications",
+     "description": "",
+     "color": null,
+     "parent": "n7",
+     "order": 2,
+     "collapsed": false,
+     "markers": [
+      "doing"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 252
+    },
+    {
+     "id": "n11",
+     "title": "Data",
+     "description": "",
+     "color": null,
+     "parent": "n1",
+     "order": 2,
+     "collapsed": false,
+     "markers": [],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 220,
+     "y": 208
+    },
+    {
+     "id": "n12",
+     "title": "Local store",
+     "description": "",
+     "color": null,
+     "parent": "n11",
+     "order": 0,
+     "collapsed": false,
+     "markers": [
+      "done"
+     ],
+     "tags": [
+      "sqlite"
+     ],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 208
+    },
+    {
+     "id": "n13",
+     "title": "Cloud backup",
+     "description": "Own backend, or lean on iCloud? Decide before the sync service hardens.",
+     "color": null,
+     "parent": "n11",
+     "order": 1,
+     "collapsed": false,
+     "markers": [
+      "todo",
+      "decision"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 252
+    },
+    {
+     "id": "n14",
+     "title": "Launch",
+     "description": "",
+     "color": null,
+     "parent": "n1",
+     "order": 3,
+     "collapsed": false,
+     "markers": [],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 220,
+     "y": 252
+    },
+    {
+     "id": "n15",
+     "title": "App Store listing",
+     "description": "",
+     "color": null,
+     "parent": "n14",
+     "order": 0,
+     "collapsed": false,
+     "markers": [
+      "todo"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 252
+    },
+    {
+     "id": "n16",
+     "title": "Pricing",
+     "description": "",
+     "color": null,
+     "parent": "n14",
+     "order": 1,
+     "collapsed": false,
+     "markers": [
+      "question"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 296
+    },
+    {
+     "id": "n17",
+     "title": "Beta testers",
+     "description": "",
+     "color": null,
+     "parent": "n14",
+     "order": 2,
+     "collapsed": false,
+     "markers": [
+      "p3",
+      "todo"
+     ],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 440,
+     "y": 340
+    },
+    {
+     "id": "n18",
+     "title": "Ship checklist",
+     "description": "",
+     "color": null,
+     "parent": null,
+     "order": 0,
+     "collapsed": false,
+     "markers": [],
+     "tags": [],
+     "floating": false,
+     "boundary": null,
+     "x": 0,
+     "y": 460,
+     "summary": "s1",
+     "needsPlace": true
+    }
+   ],
+   "edges": [
+    {
+     "id": "e1",
+     "from": "n4",
+     "to": "n12",
+     "direction": "forward",
+     "label": "reads from",
+     "description": "Renders instantly from local data, never blocks on the network.",
+     "color": "magenta"
+    },
+    {
+     "id": "e2",
+     "from": "n7",
+     "to": "n12",
+     "direction": "both",
+     "label": "reconciles",
+     "description": "Pulls remote changes and merges them into the local store.",
+     "color": "lime"
+    },
+    {
+     "id": "e3",
+     "from": "n6",
+     "to": "n10",
+     "direction": "forward",
+     "label": "schedules",
+     "description": "",
+     "color": "orange"
+    },
+    {
+     "id": "e4",
+     "from": "n9",
+     "to": "n13",
+     "direction": "forward",
+     "label": "blocked by",
+     "description": "The merge rule depends on which backend we choose.",
+     "color": "violet"
+    }
+   ],
+   "summaries": [
+    {
+     "id": "s1",
+     "parent": "n14",
+     "members": [
+      "n15",
+      "n16",
+      "n17"
+     ],
+     "node": "n18"
+    }
+   ]
+  }
+ ],
+ "updated": 1795920439280
+}

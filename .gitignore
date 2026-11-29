@@ -15,3 +15,5 @@ node_modules/
 *.p8
 *.mobileprovision
 *.p12
+# generated store screenshots (8MB, rebuild with tools/screenshots.js)
+store-screenshots/

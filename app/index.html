@@ -118,6 +118,57 @@ svg.i{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-
 .edge .line{stroke:currentColor;stroke-width:var(--w,1.3);fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke-width .15s}
 .edge:hover .line{stroke-width:calc(var(--w,1.3) + .6)}
 .edge.selected .line{stroke-width:calc(var(--w,1.3) + .9)}
+
+/* ---- Selection emphasis ----------------------------------------------------
+   The canvas is already a field of glow, so a brighter glow is the same signal
+   turned up. Motion is a different signal, and nothing else out here moves, so
+   the selected thing owns it outright.
+     glow on   a short flare on select, settling into a slow breath
+     glow off  no shadow left to animate, so selection is made of movement
+               instead: a ring leaving the topic, and a dash travelling the
+               connector, which also shows which way the link points
+     less motion  neither - the bright end of the breath, held still
+   Nothing animates mid-drag, and nothing animates while several topics are
+   selected: a breathing box-shadow on three hundred nodes is a repaint storm. */
+@keyframes sel-line-strike{
+  from{filter:drop-shadow(0 0 1px currentColor);stroke-width:var(--w,1.3)}
+  60% {filter:drop-shadow(0 0 16px currentColor) drop-shadow(0 0 30px currentColor);stroke-width:calc(var(--w,1.3) + 2.1)}
+  to  {filter:drop-shadow(0 0 2px currentColor);stroke-width:calc(var(--w,1.3) + .9)}}
+@keyframes sel-line-breathe{
+  0%,100%{filter:drop-shadow(0 0 2px currentColor)}
+  50%    {filter:drop-shadow(0 0 9px currentColor) drop-shadow(0 0 16px currentColor)}}
+@keyframes sel-node-strike{
+  from{box-shadow:0 0 0 0 color-mix(in srgb,var(--nc) 45%,transparent),0 0 8px 0 color-mix(in srgb,var(--nc) 35%,transparent)}
+  60% {box-shadow:0 0 0 3px color-mix(in srgb,var(--nc) 95%,transparent),0 0 44px 6px color-mix(in srgb,var(--nc) 85%,transparent)}
+  to  {box-shadow:0 0 0 2px color-mix(in srgb,var(--nc) 45%,transparent),0 0 10px 0 color-mix(in srgb,var(--nc) 40%,transparent)}}
+@keyframes sel-node-breathe{
+  0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,var(--nc) 45%,transparent),0 0 10px 0 color-mix(in srgb,var(--nc) 40%,transparent)}
+  50%    {box-shadow:0 0 0 2px color-mix(in srgb,var(--nc) 85%,transparent),0 0 30px 2px color-mix(in srgb,var(--nc) 70%,transparent)}}
+body:not(.no-neon):not(.dragging) .edge.selected .line{
+  animation:sel-line-strike .22s cubic-bezier(.2,.9,.3,1) both,sel-line-breathe 2.6s ease-in-out .22s infinite}
+body:not(.no-neon):not(.dragging):not(.multi-sel) .node.selected{
+  animation:sel-node-strike .22s cubic-bezier(.2,.9,.3,1) both,sel-node-breathe 2.6s ease-in-out .22s infinite}
+
+/* The outer edge and the hole behind it advance together, five pixels apart, so
+   the pair stays two thin lines the whole way out instead of swelling shut. */
+@keyframes sel-halo{0%{transform:scale(.97);opacity:.75}70%{opacity:0}100%{transform:scale(1.5);opacity:0}}
+/* 13 on, 10 off, so one cycle of -23 lands the pattern exactly where it began.
+   The path runs from source to target, so the dash travels the way the link
+   points - something a glow cannot say. */
+@keyframes sel-flow{to{stroke-dashoffset:-23}}
+body.no-neon:not(.dragging) .edge.selected .line{stroke-dasharray:13 10;animation:sel-flow 1.1s linear infinite}
+body.no-neon:not(.multi-sel) .node.selected::after{content:"";position:absolute;inset:-4px;border-radius:16px;
+  border:2px solid var(--nc);opacity:0;pointer-events:none;animation:sel-halo 2.3s ease-out infinite}
+@media (prefers-reduced-motion:reduce){
+  .edge.selected .line,.node.selected{animation:none!important}
+  .node.selected::after{display:none!important}
+  /* A dashed line held still reads as draft, not as selected. !important because
+     the rule it overrides carries :not(.dragging) and so outranks this one. */
+  body.no-neon .edge.selected .line{stroke-dasharray:none!important}
+  .node.selected::after{animation:none!important}
+  body:not(.no-neon) .node.selected{box-shadow:0 0 0 2px color-mix(in srgb,var(--nc) 85%,transparent),0 0 30px 2px color-mix(in srgb,var(--nc) 70%,transparent)}
+  [data-theme=dark] body:not(.no-neon):not(.dragging) .edge.selected .line{filter:drop-shadow(0 0 9px currentColor) drop-shadow(0 0 16px currentColor)}
+}
 [data-theme=dark] body:not(.dragging) .edge .line,[data-theme=dark] body:not(.dragging) .brace{filter:drop-shadow(0 0 calc(2.5px * var(--gk)) currentColor)}
 .edge.dim,.brace.dim{opacity:.15}
 .bound{fill:currentColor;fill-opacity:.055;stroke:currentColor;stroke-opacity:.6;stroke-width:1}
@@ -850,6 +901,9 @@ function renderNodes(){
     const f=el.querySelector('.fold'); if (f){ const k=(D.kids.get(n.id)||[]).find(k=>!D.hidden.has(k.id)); if (k) f.classList.toggle('left',b.orientation!=='vertical'&&k.x<n.x); } }
   $('#empty').hidden=b.nodes.length>0;
 }
+/* A breathing box-shadow on one topic is a highlight; on three hundred it is a
+   repaint storm. The motion is for a single selection only. */
+const markSel=()=>document.body.classList.toggle('multi-sel',multi.size>1);
 function boxOf(id){ const n=D.by.get(id)||nodeById(id), s=sizes.get(id)||{w:120,h:32}; return {x:n.x,y:n.y,w:s.w,h:s.h,cx:n.x+s.w/2,cy:n.y+s.h/2,ul:s.ul}; }
 const DIRV={r:[1,0],l:[-1,0],b:[0,1],t:[0,-1]}, OPP={r:'l',l:'r',b:'t',t:'b'};
 function port(bx,side,off=0){
@@ -974,6 +1028,7 @@ function visibleLinks(){
   return links;
 }
 function renderEdges(){
+  markSel();
   edgeLayer.textContent=''; boundLayer.textContent=''; labelLayer.textContent='';
   const b=board(), boxes=new Map();
   for (const [id] of sizes) if (D.by.has(id)) boxes.set(id,{id,...boxOf(id)});
@@ -1102,6 +1157,7 @@ function marquee(e,gid){
       for (const [id,s] of sizes){ const n=D.by.get(id); if (n.x<b.x && n.x+s.w>a.x && n.y<b.y && n.y+s.h>a.y) multi.add(id); }
       sel=multi.size?{type:'node',id:[...multi].pop()}:null;
       for (const el of nodeLayer.children) el.classList.toggle('selected',multi.has(el.dataset.id));
+      markSel();
       refreshHandle(); updateDock(); if (multi.size) toast(`${multi.size} selected`); });
 }
 viewport.addEventListener('dblclick',e=>{ if (e.target!==viewport || performance.now()-lastTap.t<600) return; const p=toWorld(e.clientX,e.clientY); newNodeAt(p.x-40,p.y-16); });
@@ -2179,7 +2235,7 @@ document.addEventListener('keydown',e=>{
   if (mod && e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
   if (mod && e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
   if (editingNode || editingEdge) return;
-  if (mod && e.key.toLowerCase()==='a'){ e.preventDefault(); multi=new Set([...sizes.keys()]); sel=multi.size?{type:'node',id:[...multi].pop()}:null; for (const el of nodeLayer.children) el.classList.add('selected'); return; }
+  if (mod && e.key.toLowerCase()==='a'){ e.preventDefault(); multi=new Set([...sizes.keys()]); sel=multi.size?{type:'node',id:[...multi].pop()}:null; for (const el of nodeLayer.children) el.classList.add('selected'); markSel(); return; }
   if (mod && e.key.toLowerCase()==='d'){ e.preventDefault(); const ids=selectedIds(); if (ids.length){ copySelection(ids,true); pasteClone(nodeById(ids[0]).parent); } return; }
   const nodeSel=sel&&sel.type==='node'&&nodeById(sel.id)&&!multi.size?sel.id:null;
   if ((e.key==='Delete'||e.key==='Backspace')){ const ids=selectedIds(); if (ids.length){ e.preventDefault(); deleteNodes(ids); } else if (sel&&sel.type==='edge'){ e.preventDefault(); deleteEdge(sel.id); } return; }

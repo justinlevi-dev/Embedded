@@ -195,12 +195,18 @@ mark, so make sure something worth seeing is on screen then. Full guidance:
 
 ## 6. Uploading
 
-**Review recording.** Under *App Review Information*, below the Notes box, look for an
-**Attachment** control. If it is there, attach the file and write "attached" in item 1 of
-the notes. If it is not — Apple's current reference lists only Contact, Notes and Sign-in
-for that section — upload the video somewhere you control as an unlisted link, paste the
-link into item 1, and attach the same file to your reply in the App Review message thread
-so it reaches the reviewer either way.
+**Review recording.** Under *App Review Information*, directly below the Notes box, there
+is an **Attachment** field (confirmed 2026-11-29; it took a 288 MB file). Three things it
+does not tell you:
+
+- Rename the file to a lowercase `.mp4` first. The iPhone's `.MP4` is refused as an
+  unsupported type.
+- It shows *Processing* for several minutes after you choose the file. Stay on the page.
+- Save stays greyed out for an attachment alone. Change any other field and it wakes up.
+
+Then write "attached" in item 1 of the notes. A link is only the fallback if the upload
+fails; test any link in a private window first, since one that asks for a sign-in is the
+same as no video.
 
 **App Preview.** Version page → the media area → *App Previews*. Apple's specification
 page still lists **Safari on a Mac** as the requirement for uploading previews. Try it in

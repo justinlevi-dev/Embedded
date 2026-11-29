@@ -196,6 +196,15 @@ Record with the iOS screen recorder (Control Centre), then attach the file in th
 **App Review Information → Attachment** field, and say in the Notes that the recording is
 attached.
 
+Confirmed on 2026-11-29 with a 288 MB, 3 min 8 s recording (Apple sets no length limit):
+
+- The Attachment field exists, directly under Notes, and took a file that size.
+- **The extension must be lowercase.** The iPhone names recordings `.MP4`, and the field
+  refuses that with "file type isn't supported" although it lists mp4. Rename to `.mp4`.
+- After choosing the file it shows *Processing* for several minutes. Stay on the page.
+- **Save stays greyed out for an attachment alone.** Change any other field on the page
+  (add and remove a space in Notes) and Save wakes up.
+
 Shot list, in order:
 
 1. **The home screen**, then tap the Embedded icon — Apple asks for the launch itself.
@@ -245,3 +254,32 @@ Upload the map first — it is the thumbnail shown in search results.
 
 > Apple scales one set down to smaller devices automatically, so a single iPhone set and a
 > single iPad set is enough.
+
+---
+
+## Header and Search Results  _(creative assets, iOS 27 and later)_
+
+On the version page, the **Header and Search Results** tab beside *App Previews and
+Screenshots*. Both are optional. In `store-art/`:
+
+| File | Size | Slot | Art safe area |
+|---|---|---|---|
+| `header-3840x1646.png` | 3840x1646, 21:9 | **Header** - top of the product page | 1646x661 at (1097, 493) |
+| `search-3840x2560.png` | 3840x2560, 3:2 | **Search Results** - the card in App Store search | 2168x1030 at (836, 765) |
+
+PNG, no alpha channel. Sizes and safe areas are from Apple's *Creative assets
+specifications* page as read on 2026-11-29; re-read it before regenerating, for the same
+reason as the screenshots.
+
+Regenerate with:
+
+```
+cd desktop && ./node_modules/.bin/electron ../tools/store-art.js
+python ../tools/store-art-check.py
+```
+
+The second command strips the alpha channel, verifies the size, and writes a `-proof.png`
+with the safe area drawn on it. Both images are the real app drawing the demo board; the
+search image adds one line of text, "Mind maps your AI can read", inside the safe area.
+After uploading, use the page's **Preview** button to see how the icon and title sit over
+the header.

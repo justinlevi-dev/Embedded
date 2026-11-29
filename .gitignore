@@ -17,3 +17,8 @@ node_modules/
 *.p12
 # generated store screenshots (8MB, rebuild with tools/screenshots.js)
 store-screenshots/
+
+# store-art: only the two files that get uploaded are kept
+store-art/*-preview.png
+store-art/*-proof.png
+store-art/*-raw.png

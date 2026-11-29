@@ -43,3 +43,41 @@ The shape of it: **an AI can build you a map, then cannot make it readable.**
 `freeSpot()` in `app/index.html` already solves "where can this go without landing on
 something" for new topics. An `arrange_board` should reuse that idea rather than growing a
 second collision rule.
+
+---
+
+## Dragging a topic in an auto layout silently does nothing visible
+
+Found by a first-time user of the app (2026-11-29): created a blank board, tried to drag a
+nested topic, and it would not stay where it was dropped.
+
+Working as designed, and that is the problem. A new blank board is `logic`. In `logic` and
+`mindmap`, `autoLayout()` recomputes x and y for every topic on each refresh, so a dragged
+position is overwritten immediately. The drag is interpreted as a reorder:
+
+```js
+if (b.layout !== 'free' && n.parent && heads.length === 1) reorderDrop(n, last);
+```
+
+`reorderDrop` sets `order` (and `side` on a mind-map root) and nothing else. If the drop does
+not change the sibling order, the topic returns to precisely where it started and the app
+gives **no feedback at all** — no toast, no cursor hint, no note in the View menu.
+
+From the user's side it reads as a bug: "I dragged it and it won't stay."
+
+### Suggested fix
+
+A toast the first time a topic is dragged more than a few pixels on an auto-layout board,
+once per board or once per device:
+
+> Logic layout arranges topics for you. Switch to Free placement to position them yourself.
+
+Cheap, and it turns a silent failure into an explanation. Worth considering a hint in the View
+menu next to the layout choices as well, since that is where someone goes looking.
+
+### Possibly also
+
+A new blank board defaults to `logic`. That is a reasonable default for fast capture, but it
+means the very first thing a new user tries — dragging a topic — appears broken. Worth
+deciding whether `free` is the kinder default for a blank board, while templates keep `logic`
+or `mindmap` because their structure benefits from auto-arrangement.

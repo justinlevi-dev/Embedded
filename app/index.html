@@ -614,7 +614,28 @@ function addSibling(id){
   snap(); const m=createNode({parent:n.parent,x:n.x,y:n.y+(sizes.get(id)?.h||32)+16,order:n.order+.5}); renorm(n.parent);
   selectOnly(m.id); refresh(); renameInline(m.id); return m;
 }
-function newNodeAt(x,y,extra={}){ snap(); const n=createNode({x,y,...extra}); selectOnly(n.id); refresh(); renameInline(n.id); return n; }
+/* Nearest spot to (x,y) that doesn't land on top of an existing topic.
+   Auto-layout only arranges each root's own branch, so a new unparented topic
+   dropped at the viewport centre could sit straight on top of the map and
+   nothing would ever move it. Returns (x,y) unchanged when it's already clear. */
+function freeSpot(x,y,w=160,h=40){
+  const boxes=[];
+  for (const n of board().nodes){
+    if (D.hidden && D.hidden.has(n.id)) continue;
+    const s=sizes.get(n.id)||{w:160,h:40};
+    boxes.push({x:n.x,y:n.y,w:s.w,h:s.h});
+  }
+  const GAP=18;
+  const hits=(px,py)=>boxes.some(b=>px<b.x+b.w+GAP && px+w+GAP>b.x && py<b.y+b.h+GAP && py+h+GAP>b.y);
+  if (!hits(x,y)) return {x:Math.round(x),y:Math.round(y)};
+  for (let r=1;r<=60;r++){
+    const d=r*26;
+    for (const [dx,dy] of [[0,d],[d,0],[0,-d],[-d,0],[d,d],[-d,d],[d,-d],[-d,-d]])
+      if (!hits(x+dx,y+dy)) return {x:Math.round(x+dx),y:Math.round(y+dy)};
+  }
+  return {x:Math.round(x),y:Math.round(y)};
+}
+function newNodeAt(x,y,extra={}){ snap(); const p=freeSpot(x,y); const n=createNode({x:p.x,y:p.y,...extra}); selectOnly(n.id); refresh(); renameInline(n.id); return n; }
 function centerWorld(){ const r=viewport.getBoundingClientRect(); return toWorld(r.left+r.width/2,r.top+r.height/2); }
 function toggleMarker(n,k){
   const g=mkGroup(k), had=n.markers.includes(k);
@@ -873,7 +894,7 @@ function renderEdges(){
     list.forEach((l,i)=>{
       const A=boxes.get(l.from), B=boxes.get(l.to); if (!A||!B) return;
       const gx=Math.abs(B.cx-A.cx)-(A.w+B.w)/2, gy=Math.abs(B.cy-A.cy)-(A.h+B.h)/2; let d;
-      if (l.tree){ const horiz=gx>-6, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],0,horiz?gx:gy,b.layout==='free'?obstacles:null); }
+      if (l.tree){ const horiz=gx>-6, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],0,horiz?gx:gy,obstacles); }
       else if (l.via) d=viaPath(A,B,l.via);
       else { const horiz=gx>=gy, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],(i-(list.length-1)/2)*8,horiz?gx:gy,obstacles); }
       const selected=sel&&sel.type==='edge'&&sel.id===l.id;
@@ -1855,7 +1876,7 @@ $('#dOutline').onclick=()=>toggleOutline();
 $('#dLink').onclick=()=>setConnectMode(!connectMode);
 $('#dSelect').onclick=()=>setSelectMode(!selectMode);
 $('#dFit').onclick=fit;
-$('#dPlus').onclick=()=>{ if (sel&&sel.type==='node'&&nodeById(sel.id)&&!multi.size) return addChild(sel.id); const c=centerWorld(); newNodeAt(c.x-60+(Math.random()*60-30),c.y-16+(Math.random()*40-20)); };
+$('#dPlus').onclick=()=>{ if (sel&&sel.type==='node'&&nodeById(sel.id)&&!multi.size) return addChild(sel.id); const c=centerWorld(); newNodeAt(c.x-60,c.y-16); };
 $('#dMore').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect();
   if (multi.size>1) return openCtx(r.left,r.top-8,multiMenu());
   if (sel&&sel.type==='node'&&nodeById(sel.id)) return openCtx(r.left,r.top-8,nodeMenu(sel.id));

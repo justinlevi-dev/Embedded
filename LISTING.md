@@ -139,25 +139,23 @@ Optional folder sync is always initiated by the user through the Files picker. T
 
 ## Screenshots
 
-In `store-screenshots/`, already at the exact sizes App Store Connect requires.
-Regenerate any time with `tools/screenshots.js`.
+In `store-screenshots/`. Regenerate with `tools/screenshots.js`.
 
-| File | Size | Shows |
+| File | Size | Slot |
 |---|---|---|
-| `ipad-13-1-map.png` | 2752×2064 | The whole board: nesting, cross-links, boundary, summary |
-| `ipad-13-2-details.png` | 2752×2064 | A topic open: markers, colours, description, relationships |
-| `ipad-13-3-outline.png` | 2752×2064 | Outline view |
-| `ipad-13-4-ai.png` | 2752×2064 | Sync, AI and export menu |
-| `iphone-69-*.png` | 1320×2868 | The same four, framed for a phone — **6.9" slot only** |
-| `iphone-67-*.png` | 1290×2796 | Identical shots at the size **both 6.9" and 6.7" accept** |
+| `iphone-dyn-1206-*.png` | 1206×2622 | **iPhone with Dynamic Island (medium display)** |
+| `iphone-dyn-1179-*.png` | 1179×2556 | the same slot's other accepted size |
+| `ipad-13-*.png` | 2752×2064 | iPad 13" display, landscape |
 
-> **If App Store Connect says the iPhone dimensions are wrong**, you are uploading into a
-> slot that does not take 1320×2868. That size is valid only for 6.9". Use the
-> `iphone-67-*` files instead — 1290×2796 is accepted by both 6.9" and 6.7", so it fits
-> whichever slot the page is showing you.
+Four shots each: the whole board, a topic's details, the outline, and the AI menu.
+Upload the map first — it is the thumbnail shown in search results.
 
-Upload order matters — the first one is what people see in search results, so lead with
-the map. Three to five per device is plenty.
+> **Read the sizes off the page, do not trust a remembered list.** App Store Connect has
+> dropped the old 6.5"/6.7"/6.9" naming for "iPhone with Dynamic Island (medium display)",
+> and with it the old sizes: 1242×2688, 1284×2778, 1290×2796 and 1320×2868 are **all
+> rejected** now. The grey line under the drop zone lists exactly what that slot accepts,
+> and the iPad tab lists its own. Check there first — it is faster than guessing, as this
+> project proved twice.
 
-> iPad shots are **landscape**, which App Store Connect accepts. A wide mind map in a
-> portrait frame shrinks to a band with dead space above and below.
+> Apple scales one set down to smaller devices automatically, so a single iPhone set and a
+> single iPad set is enough.

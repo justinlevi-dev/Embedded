@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use Embedded</title>
+<meta name="description" content="Complete guide to Embedded, the neon mind map for planning software. Covers Windows and iPhone/iPad, folder sync and AI access.">
+<style>
+  :root{
+    --bg:#050609; --panel:#0b0d14; --panel2:#0e111a; --line:#1c2030;
+    --text:#e8ecf8; --muted:#9aa3bd; --dim:#6f7792;
+    --cyan:#4fe3ff; --magenta:#ff5cf0; --lime:#8dff6a; --amber:#ffc46b;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-text-size-adjust:100%;
+    background-image:
+      radial-gradient(60rem 40rem at 10% -10%, rgba(79,227,255,.10), transparent 60%),
+      radial-gradient(50rem 36rem at 95% 4%, rgba(255,92,240,.09), transparent 60%);
+    background-attachment:fixed;}
+  .wrap{max-width:52rem;margin:0 auto;padding:3.5rem 16px 6rem}
+  .eyebrow{display:inline-block;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--cyan);border:1px solid rgba(79,227,255,.35);border-radius:999px;padding:.3rem .7rem;margin-bottom:1rem}
+  h1{font-size:clamp(2rem,6vw,2.8rem);line-height:1.12;margin:0 0 .5rem;letter-spacing:-.025em;
+    background:linear-gradient(100deg,var(--cyan),var(--magenta));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);font-size:1.05rem;margin:0 0 2rem}
+  nav.toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1.1rem 1.25rem;margin:0 0 3rem}
+  nav.toc strong{display:block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:.6rem}
+  nav.toc ol{margin:0;padding-left:1.1rem;columns:2;column-gap:2rem}
+  nav.toc li{margin:.18rem 0;break-inside:avoid}
+  nav.toc a{color:var(--text);text-decoration:none;font-size:.93rem}
+  nav.toc a:hover{color:var(--cyan)}
+  h2{font-size:1.4rem;margin:3rem 0 .4rem;letter-spacing:-.015em;scroll-margin-top:1rem;
+     padding-top:1.6rem;border-top:1px solid var(--line)}
+  h2:first-of-type{border-top:none;padding-top:0}
+  h3{font-size:1.02rem;margin:1.7rem 0 .35rem;color:var(--text)}
+  p{margin:0 0 .85rem;color:var(--muted)}
+  li{color:var(--muted);margin:.3rem 0}
+  strong{color:var(--text);font-weight:600}
+  a{color:var(--cyan)}
+  a:hover{color:var(--magenta)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;
+    background:rgba(79,227,255,.09);border:1px solid rgba(79,227,255,.18);border-radius:4px;padding:.08em .38em;color:var(--cyan)}
+  pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem;overflow-x:auto;margin:.9rem 0}
+  pre code{background:none;border:none;padding:0;color:var(--text);font-size:.85rem}
+  kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82em;
+    background:#141824;border:1px solid #262c3d;border-bottom-width:2px;border-radius:5px;padding:.14em .45em;color:var(--text);white-space:nowrap}
+  table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:.93rem}
+  th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+  td:first-child{white-space:nowrap;color:var(--text)}
+  .note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--cyan);
+    border-radius:10px;padding:.85rem 1rem;margin:1rem 0}
+  .note p{margin:0;color:var(--muted)}
+  .note.warn{border-left-color:var(--amber)}
+  .tag{display:inline-block;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;
+    border-radius:999px;padding:.16rem .5rem;margin-right:.4rem;vertical-align:.08em}
+  .win{color:var(--cyan);border:1px solid rgba(79,227,255,.4)}
+  .ios{color:var(--magenta);border:1px solid rgba(255,92,240,.4)}
+  .both{color:var(--lime);border:1px solid rgba(141,255,106,.4)}
+  footer{margin-top:3.5rem;padding-top:1.5rem;border-top:1px solid var(--line);color:var(--dim);font-size:.87rem}
+  @media (max-width:560px){ nav.toc ol{columns:1} .wrap{padding-top:2.5rem} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<span class="eyebrow">Embedded</span>
+<h1>How to use Embedded</h1>
+<p class="sub">A complete guide to every tool in the app, on Windows and on iPhone or iPad.</p>
+
+<nav class="toc">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#install">Installing</a></li>
+    <li><a href="#idea">The idea</a></li>
+    <li><a href="#first">Your first map</a></li>
+    <li><a href="#moving">Moving around</a></li>
+    <li><a href="#topics">Topics</a></li>
+    <li><a href="#details">Topic details</a></li>
+    <li><a href="#markers">Markers and tags</a></li>
+    <li><a href="#structure">Structure</a></li>
+    <li><a href="#boundaries">Boundaries and summaries</a></li>
+    <li><a href="#connections">Connections</a></li>
+    <li><a href="#layouts">Layouts and style</a></li>
+    <li><a href="#boards">Boards and templates</a></li>
+    <li><a href="#search">Search and outline</a></li>
+    <li><a href="#sync">Syncing devices</a></li>
+    <li><a href="#ai">Working with AI</a></li>
+    <li><a href="#export">Exporting</a></li>
+    <li><a href="#keys">Keyboard shortcuts</a></li>
+    <li><a href="#touch">Touch gestures</a></li>
+    <li><a href="#updates">Updates</a></li>
+    <li><a href="#data">Your data</a></li>
+  </ol>
+</nav>
+
+<h2 id="install">1. Installing</h2>
+
+<h3><span class="tag win">Windows</span></h3>
+<p>Download <strong>Embedded-Setup-&lt;version&gt;.exe</strong> from the
+<a href="https://github.com/justinlevi-dev/Embedded/releases">releases page</a> and run it.
+Windows will warn that the publisher is unrecognised, because the installer isn't code-signed —
+choose <strong>More info → Run anyway</strong>.</p>
+<p>It installs for your user only, so there's no administrator prompt, and it adds Start menu
+and desktop shortcuts. Uninstall any time from <strong>Settings → Apps → Installed apps</strong>.
+Uninstalling leaves your maps in place, so reinstalling picks up where you left off.</p>
+
+<h3><span class="tag ios">iPhone &amp; iPad</span></h3>
+<p>Install from the App Store, or from TestFlight if you're testing a pre-release build.
+iOS 16 or later is required.</p>
+
+<h2 id="idea">2. The idea</h2>
+<p>Embedded is a mind map built for planning software. A map is a tree of <strong>topics</strong>:
+each topic is one piece of your system, and nesting means <em>part of</em>. On top of that tree you
+can draw <strong>connections</strong> — cross-links that say one part calls, reads from or depends on
+another, independently of where they sit in the hierarchy.</p>
+<p>The point of keeping it structured is that a machine can read it. Any AI you already pay for can
+read your map and edit it, which is covered in <a href="#ai">working with AI</a>.</p>
+
+<h2 id="first">3. Your first map</h2>
+<p>The app opens on a <strong>Welcome to Embedded</strong> board you can practise on and delete later.
+To start something real, open the board menu (the name at the top left) and choose
+<strong>New blank board</strong>, or pick one of the templates described in
+<a href="#boards">boards and templates</a>.</p>
+<p>Type a name for the board directly in the title field at the top. Everything saves as you work —
+there is no save button and no file to manage.</p>
+
+<h2 id="moving">4. Moving around</h2>
+<table>
+  <tr><th>Action</th><th>Windows</th><th>iPhone / iPad</th></tr>
+  <tr><td>Pan</td><td>Drag empty canvas, or scroll</td><td>Drag empty canvas, or two-finger drag</td></tr>
+  <tr><td>Zoom</td><td><kbd>Ctrl</kbd> + scroll wheel</td><td>Pinch</td></tr>
+  <tr><td>Fit everything on screen</td><td>Dock <strong>Fit</strong> button</td><td>Dock <strong>Fit</strong> button</td></tr>
+</table>
+<p>The <strong>dock</strong> along the bottom holds the tools you reach for constantly: undo, redo,
+outline, connect, add, multi-select, fit, and actions for the current selection.</p>
+
+<h2 id="topics">5. Topics</h2>
+
+<h3>Creating</h3>
+<table>
+  <tr><th>What</th><th>Windows</th><th>iPhone / iPad</th></tr>
+  <tr><td>New topic anywhere</td><td>Double-click empty canvas, or <kbd>N</kbd></td><td>Double-tap empty canvas</td></tr>
+  <tr><td>Child of selected topic</td><td><kbd>Tab</kbd>, or the dock <strong>+</strong></td><td>Select it, then the dock <strong>+</strong></td></tr>
+  <tr><td>Sibling after selected</td><td><kbd>Enter</kbd></td><td>Long-press → Add sibling</td></tr>
+</table>
+<p>A new topic opens straight into rename mode, so you can type its name and carry on. Press
+<kbd>Tab</kbd> to go a level deeper or <kbd>Enter</kbd> to stay at the same level — which means you
+can lay out a whole structure without touching the mouse.</p>
+<div class="note"><p>The <strong>+</strong> button changes meaning with your selection: with a topic
+selected it adds a <em>child</em> of it; with nothing selected it adds a new free-standing topic in
+the nearest clear space.</p></div>
+
+<h3>Renaming and deleting</h3>
+<p>Rename with <kbd>F2</kbd>, or double-click the title on Windows, or long-press → Rename on touch.
+Delete the selection with <kbd>Delete</kbd>, or long-press → Delete. Deleting a topic keeps its
+children and moves them up a level; <strong>Delete branch</strong> removes the whole subtree.</p>
+<p>Every change is undoable with <kbd>Ctrl</kbd>+<kbd>Z</kbd> or the dock's undo arrow, including
+deletions.</p>
+
+<h2 id="details">6. Topic details</h2>
+<p>A title should stay short. Everything else goes in the detail panel: open it with
+<kbd>Space</kbd>, by double-tapping the topic on touch, or long-press → Open details.</p>
+<ul>
+  <li><strong>Title</strong> — the short name shown on the map</li>
+  <li><strong>Description</strong> — what this part does, how it behaves, what it requires. Markdown is fine.</li>
+  <li><strong>Markers</strong> — priority, status and flags, see below</li>
+  <li><strong>Tags</strong> — free-text labels shown under the title</li>
+  <li><strong>Colour</strong> — override the automatic branch colour</li>
+  <li><strong>Connections</strong> — the cross-links this topic takes part in</li>
+</ul>
+<p>The description is the single most useful field when handing the map to an AI, because it
+carries the intent that a title alone can't.</p>
+
+<h2 id="markers">7. Markers and tags</h2>
+<p>Markers are small coloured badges. They come in three groups, and the first two are exclusive —
+a topic can only have one priority and one status at a time, so setting a new one replaces the old.</p>
+<table>
+  <tr><th>Group</th><th>Markers</th></tr>
+  <tr><td>Priority</td><td>P1 high, P2 medium, P3 low</td></tr>
+  <tr><td>Status</td><td>To do, In progress, Done, Blocked</td></tr>
+  <tr><td>Flags</td><td>Risk, Question, Security, Decision, Idea — any number at once</td></tr>
+</table>
+<p>Tags are free text and have no rules. Use them for anything markers don't cover, such as
+<code>mvp</code>, <code>v2</code> or a team name.</p>
+
+<h2 id="structure">8. Structure</h2>
+
+<h3>Folding</h3>
+<p>Any topic with children shows a fold control. Press <kbd>.</kbd> to fold or unfold the selected
+branch, or tap the control. A folded topic shows how many descendants are hidden. The view menu has
+<strong>Expand all branches</strong> and <strong>Collapse all branches</strong>.</p>
+
+<h3>Nesting and reordering</h3>
+<p>Drag a topic onto another to nest it underneath. In the auto layouts, dropping between siblings
+reorders them. To nest without dragging — useful on a phone, or across a big map — long-press a
+topic and choose <strong>Nest under…</strong>, then tap the destination.</p>
+<p><strong>Unnest</strong> moves a topic up to its parent's level. <strong>Unnest this child</strong>
+does the same from the parent's side.</p>
+
+<h3>Multiple topics at once</h3>
+<p>Turn on <strong>Select multiple</strong> in the dock, then tap topics to add them to the
+selection, or drag on empty canvas to box-select. On Windows, <kbd>Ctrl</kbd>+<kbd>A</kbd> selects
+everything. With several selected you can delete, colour, nest or group them in one go.</p>
+
+<h2 id="boundaries">9. Boundaries and summaries</h2>
+<p>These are the two ways to say something about a <em>group</em> of topics rather than one topic.</p>
+<p>A <strong>boundary</strong> draws a labelled outline around a topic and its whole branch — good for
+marking a subsystem, a service, or work belonging to one team. Long-press a topic and choose
+<strong>Group</strong>, then name it. <strong>Rename boundary</strong> and
+<strong>Remove boundary</strong> are on the same menu.</p>
+<p>A <strong>summary</strong> brackets several siblings and adds a topic naming what they add up to.
+Long-press a parent and choose <strong>Summarize children</strong>, or pick
+<strong>Summarize siblings from here to…</strong> and then tap the last sibling to include.</p>
+
+<h2 id="connections">10. Connections</h2>
+<p>Nesting says <em>part of</em>. A connection says anything else: calls, reads from, triggers,
+depends on.</p>
+<p>To draw one, either drag the small handle under a topic onto another topic, or press the dock's
+<strong>Connect</strong> tool and tap the two topics in order. Double-tap the line to open it.</p>
+<ul>
+  <li><strong>Label</strong> — a short verb such as <code>calls</code> or <code>reads from</code></li>
+  <li><strong>Purpose</strong> — why they're connected and what flows between them</li>
+  <li><strong>Direction</strong> — one-way, two-way, or undirected</li>
+  <li><strong>Colour</strong>, and whether the label shows on the line</li>
+</ul>
+<p>Drag the bend handle in the middle of a line to curve it by hand. The line keeps that shape but
+still routes around any topic in the way. To put it back to automatic routing, double-tap the bend
+handle or choose <strong>Reset curve</strong>.</p>
+
+<h2 id="layouts">11. Layouts and style</h2>
+<p>From the <strong>View</strong> menu in the top bar:</p>
+<table>
+  <tr><th>Layout</th><th>Behaviour</th></tr>
+  <tr><td>Free placement</td><td>You position everything. Nothing moves on its own. <strong>Tidy this branch</strong> on the long-press menu arranges one branch for you.</td></tr>
+  <tr><td>Logic chart</td><td>Arranges automatically, growing left to right.</td></tr>
+  <tr><td>Mind map</td><td>Arranges automatically, balanced around the root on both sides.</td></tr>
+</table>
+<p>The same menu switches topics between <strong>Cards</strong> and the lighter
+<strong>Underline</strong> style, and toggles <strong>Colourful branches</strong>, which tints each
+branch of the tree differently.</p>
+<p>Under <strong>Appearance</strong> are the neon controls — <strong>Neon glow</strong> on or off, plus
+<strong>Glow</strong> and <strong>Ambience</strong> sliders. These are per-device: turning the glow
+down on a phone to save battery won't change anything on your desktop. The sun/moon button in the top
+bar switches light and dark.</p>
+
+<h2 id="boards">12. Boards and templates</h2>
+<p>One copy of Embedded holds as many boards as you like. Switch between them from the board menu
+next to the board name, which lists each board with its topic count, most recently edited first.</p>
+<p>Besides a blank board, there are templates to start from: <strong>Web app</strong>,
+<strong>API + database</strong>, <strong>Mobile app</strong>, <strong>Data pipeline</strong>, and the
+<strong>Welcome</strong> board. Each comes with a sensible structure already in place.</p>
+<p><strong>Delete this board…</strong> is at the bottom of the same menu, and asks first.</p>
+
+<h2 id="search">13. Search and outline</h2>
+<p><kbd>Ctrl</kbd>+<kbd>F</kbd>, or the magnifier in the top bar, searches titles, descriptions and
+tags across the board. Choosing a result selects and centres that topic.</p>
+<p>The <strong>Outline</strong> button in the dock shows the board as an indented list. It's often the
+fastest way to read a large map, and you can type a whole indented outline into it to create many
+topics at once — paste indented text and each level of indentation becomes a level of nesting.</p>
+
+<h2 id="sync">14. Syncing devices</h2>
+<p>Embedded has no servers and no account. Devices share a map through <strong>a folder you already
+sync</strong>, such as OneDrive or iCloud Drive.</p>
+<ol>
+  <li><span class="tag win">Windows</span> Share icon (top right) → <strong>Link a sync folder…</strong>
+      → pick or create a folder inside OneDrive or iCloud Drive.</li>
+  <li><span class="tag ios">iPhone / iPad</span> Same menu → <strong>Link a sync folder…</strong> → pick
+      the same folder in the Files app. OneDrive appears there once its app is installed.</li>
+</ol>
+<p>Both devices then read and write <code>embedded.json</code> in that folder. Changes appear on the
+other device as soon as your storage provider syncs the file, usually within seconds.</p>
+<div class="note warn"><p>Boards merge one board at a time, and the most recently edited version of a
+board wins. Avoid editing the <em>same board</em> on two devices at the same moment.</p></div>
+<p>Unlink at any time from the same menu; your maps stay on the device either way.</p>
+
+<h2 id="ai">15. Working with AI</h2>
+<p>Embedded has no AI built in and never sends your work anywhere. Instead it makes your map readable
+by whichever AI you already pay for. There are three routes.</p>
+
+<h3>Copy and paste — works with anything</h3>
+<p>Share icon → <strong>Copy this board for AI</strong> puts a structured Markdown description of the
+board on the clipboard. Paste it into ChatGPT, Claude, Gemini, Grok or anything else.</p>
+
+<h3>Folder access — for coding agents</h3>
+<p>When a folder is linked, the app also writes <code>embedded-for-ai.md</code> beside the data file —
+a readable description of every board with a guide for agents. Point any tool that can open files
+(Claude Code, Codex, Cursor, Copilot, Windsurf) at the folder. It can read that file and edit
+<code>embedded.json</code> directly, and the app picks up the change within a few seconds.</p>
+
+<h3>MCP server — read and edit, live</h3>
+<p>The repository includes a zero-dependency MCP server, so an MCP client can manipulate your map
+with proper tools rather than by editing JSON. Needs Node.js 18 or later.</p>
+<pre><code>claude mcp add embedded -- node "C:\path\to\Embedded\mcp\embedded-mcp.mjs" "C:\Users\you\OneDrive\Embedded"</code></pre>
+<p>For Claude Desktop, Codex CLI, Cursor or VS Code, add the same
+<code>node &lt;server&gt; &lt;folder&gt;</code> command as a stdio MCP server in their settings. The tools
+it exposes cover listing and reading boards, creating boards and topics, adding whole outlines,
+updating and deleting topics, managing connections, and adding summaries.</p>
+
+<h2 id="export">16. Exporting</h2>
+<p>All from the share icon:</p>
+<table>
+  <tr><td>Image (PNG)</td><td>A picture of the board. On iPhone and iPad this opens the share sheet, so you can save it to Photos or send it.</td></tr>
+  <tr><td>Image (SVG)</td><td>Vector, stays sharp at any size.</td></tr>
+  <tr><td>This board as Markdown</td><td>The structure as text.</td></tr>
+  <tr><td>Backup all boards</td><td>Every board as a <code>.json</code> file.</td></tr>
+  <tr><td>Import backup…</td><td>Restores from that file. Imported boards are added alongside what you already have, never replacing it.</td></tr>
+</table>
+
+<h2 id="keys">17. Keyboard shortcuts <span class="tag win">Windows</span></h2>
+<table>
+  <tr><th>Key</th><th>Does</th></tr>
+  <tr><td><kbd>Tab</kbd></td><td>Add a child of the selected topic</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Add a sibling after the selected topic</td></tr>
+  <tr><td><kbd>N</kbd></td><td>New topic</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>Rename</td></tr>
+  <tr><td><kbd>Space</kbd></td><td>Open details</td></tr>
+  <tr><td><kbd>.</kbd></td><td>Fold or unfold the branch</td></tr>
+  <tr><td><kbd>Delete</kbd></td><td>Delete the selection</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Redo</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Select everything</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Copy / paste topics</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Search</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+scroll</td><td>Zoom</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>Cancel the current mode or close a panel</td></tr>
+</table>
+<p>Pasting indented text onto the canvas creates a whole structure at once, one level of nesting per
+level of indentation.</p>
+
+<h2 id="touch">18. Touch gestures <span class="tag ios">iPhone / iPad</span></h2>
+<table>
+  <tr><th>Gesture</th><th>Does</th></tr>
+  <tr><td>Tap</td><td>Select</td></tr>
+  <tr><td>Double-tap a topic</td><td>Open its details</td></tr>
+  <tr><td>Double-tap empty canvas</td><td>New topic there</td></tr>
+  <tr><td>Long-press a topic</td><td>Full actions menu</td></tr>
+  <tr><td>Long-press empty canvas</td><td>New topic, new floating note, paste</td></tr>
+  <tr><td>Drag a topic</td><td>Move it; drop on another to nest</td></tr>
+  <tr><td>Drag the handle under a topic</td><td>Draw a connection</td></tr>
+  <tr><td>Pinch</td><td>Zoom</td></tr>
+  <tr><td>Two-finger drag</td><td>Pan</td></tr>
+  <tr><td>Double-tap a line's bend handle</td><td>Reset its curve</td></tr>
+</table>
+
+<h2 id="updates">19. Updates</h2>
+<p><span class="tag win">Windows</span> The app checks for updates when it starts, downloads a new
+version in the background and offers to restart. Check manually from the share menu →
+<strong>Check for updates</strong>, or <kbd>Alt</kbd> then <strong>Help</strong>. Updating never
+touches your boards.</p>
+<p><span class="tag ios">iPhone / iPad</span> Updates arrive through the App Store, or TestFlight for
+pre-release builds.</p>
+
+<h2 id="data">20. Your data</h2>
+<p>Your maps live on your device. There are no accounts, no servers, no analytics and no tracking,
+and the app makes no network requests of its own apart from the Windows update check.</p>
+<p>If you link a sync folder, the files in it are handled by your storage provider under its own
+policy; Embedded never sees your provider credentials. Content leaves the app only when you copy,
+share or export it, or when you point an AI tool at your folder.</p>
+<p><strong>Wipe all data on this device…</strong> at the bottom of the share menu clears everything
+locally. Files already in a sync folder are not touched.</p>
+<p>Full details in the <a href="./">privacy policy</a>.</p>
+
+<footer>
+  Embedded is free and open source.
+  <a href="https://github.com/justinlevi-dev/Embedded">Source and releases on GitHub</a> ·
+  <a href="https://github.com/justinlevi-dev/Embedded/issues">Report a problem</a>
+</footer>
+
+</div>
+</body>
+</html>

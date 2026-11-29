@@ -1729,6 +1729,14 @@ window.EmbeddedNative={
 $('#syncPill').onclick=()=>{ if (Sync.state==='permission') return Sync.reconnect(); toggleMenu('#shareMenu',buildShareMenu); };
 
 /* ---------------- share / AI / export menu ---------------- */
+const TUTORIAL_URL='https://justinlevi-dev.github.io/Embedded/tutorial.html';
+/* Both shells intercept an http navigation and hand it to the real browser, leaving
+   the app where it is. In a plain browser tab there is nothing to intercept it, so
+   open a new tab instead of navigating the app away. */
+function openTutorial(){
+  if (NATIVE || window.EmbeddedDesktop) location.href=TUTORIAL_URL;
+  else window.open(TUTORIAL_URL,'_blank','noopener');
+}
 $('#shareBtn').onclick=()=>toggleMenu('#shareMenu',buildShareMenu);
 function buildShareMenu(m){
   m.textContent='';
@@ -1746,9 +1754,10 @@ function buildShareMenu(m){
     mBtn('This board as Markdown',()=>download(`${slug(board().name)}.md`,exportMarkdown([board()]),'text/markdown')),
     mBtn('Backup all boards',()=>download(`embedded-backup-${new Date().toISOString().slice(0,10)}.json`,Sync.payload(),'application/json'),{sub:'.json'}),
     mBtn('Import backup…',()=>$('#importFile').click(),{sub:'.json'}));
+  m.append(h('div',{class:'label',text:'Help'}),
+    mBtn('How to use Embedded',openTutorial,{sub:'Guide'}));
   /* Desktop app only: the native menu bar is hidden, so updates live here too. */
   if (window.EmbeddedDesktop) m.append(
-    h('div',{class:'label',text:'App'}),
     mBtn('Check for updates…',()=>window.EmbeddedDesktop.checkForUpdates(),{sub:'v'+window.EmbeddedDesktop.version}));
   m.append(h('hr'),
     mBtn('Wipe all data on this device…',wipe,{danger:true}));

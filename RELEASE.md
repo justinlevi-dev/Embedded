@@ -302,8 +302,25 @@ update `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`.
 **"No profiles for 'com.embeddedapp.embedded' were found"** — the App ID in Phase 2b
 wasn't registered, or `BUNDLE_ID` doesn't match it character for character.
 
-**Swift compile errors** — expected on a first build; the iOS sources have never been
-compiled. The error text names the file and line; fix, commit, re-run.
+**"Your team has no devices from which to generate a provisioning profile"** — this one
+is worded misleadingly: it is *not* asking you to register an iPhone. Look at the error
+beside it, which will say *iOS App **Development*** profiles. Automatic signing has chosen
+a development identity, and development profiles can only be issued for devices registered
+to the team — which a CI runner never has. Telling it `CODE_SIGN_IDENTITY="Apple
+Distribution"` instead fails with *"automatically signed for development, but a conflicting
+code signing identity has been manually specified"*, because automatic signing will not be
+overruled. The fix is to not sign the archive at all: build it with `CODE_SIGNING_ALLOWED=NO`
+and let the export step sign it, where `method: app-store-connect` already states the
+distribution intent. This is how the workflow is written, and why.
+
+**TestFlight only offers to "Redeem" a code** — nothing is assigned to you. Being the
+account holder does *not* make you a tester automatically. In App Store Connect → TestFlight,
+create an **Internal Testing** group, add yourself to it, and assign the build. Each new
+build must be assigned to the group too; it does not inherit.
+
+**Build shows "Build is not assignable"** — it is still `PROCESSING`. Wait for `VALID`.
+
+**Swift compile errors** — the error text names the file and line; fix, commit, re-run.
 
 **Upload rejected: "bundle version must be higher"** — a build with that number already
 exists. Just re-run the workflow; the run number increments.

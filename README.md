@@ -6,6 +6,9 @@ running the same single-file web app (`app/index.html`).
 Phone ↔ desktop sharing uses **a folder you already sync** (OneDrive, iCloud Drive, …). There are no servers and no exporting.
 **Any AI** you already pay for can read and edit maps through that folder or the included MCP server.
 
+→ **[How to use Embedded](https://justinlevi-dev.github.io/Embedded/tutorial.html)** — the full guide to every
+tool in the app, on Windows and on iPhone or iPad. It's also in the app itself, under the share icon → Help.
+
 ```
 Embedded/
   app/index.html                 the whole app (Windows + iOS share this file)
@@ -13,6 +16,7 @@ Embedded/
   ios/                           iOS wrapper: SwiftUI + WKWebView + native folder bridge (XcodeGen spec)
   mcp/embedded-mcp.mjs            MCP server for Claude / Codex / Cursor / VS Code …  (Node 18+, no dependencies)
   docs/index.html                privacy policy page served by GitHub Pages
+  docs/tutorial.html             the full how-to guide, also served by GitHub Pages
   .github/workflows/ios-testflight.yml    builds + uploads to TestFlight on GitHub's Macs (no Mac needed)
   .github/workflows/windows-release.yml   builds the Windows installer + publishes it to Releases
   PRIVACY.md                     privacy policy (App Store requires a URL to one)

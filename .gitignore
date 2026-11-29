@@ -15,5 +15,3 @@ node_modules/
 *.p8
 *.mobileprovision
 *.p12
-# local working notes, not for the public repo
-HANDOFF.md

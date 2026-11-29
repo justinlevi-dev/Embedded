@@ -95,6 +95,7 @@
     <li><a href="#touch">Touch gestures</a></li>
     <li><a href="#updates">Updates</a></li>
     <li><a href="#data">Your data</a></li>
+    <li><a href="#trouble">If something goes wrong</a></li>
   </ol>
 </nav>
 
@@ -299,10 +300,16 @@ topics at once — paste indented text and each level of indentation becomes a l
 sync</strong>, such as OneDrive or iCloud Drive.</p>
 <ol>
   <li><span class="tag win">Windows</span> Share icon (top right) → <strong>Link a sync folder…</strong>
-      → pick or create a folder inside OneDrive or iCloud Drive.</li>
+      → pick or create a folder inside OneDrive, iCloud Drive, Dropbox or any other synced folder.</li>
   <li><span class="tag ios">iPhone / iPad</span> Same menu → <strong>Link a sync folder…</strong> → pick
-      the same folder in the Files app. OneDrive appears there once its app is installed.</li>
+      the same folder in the Files app. <strong>Use iCloud Drive here.</strong></li>
 </ol>
+<div class="note warn"><p><strong>OneDrive cannot be picked on iPhone or iPad.</strong> Linking a
+folder needs the provider to publish folders to the Files app, and Microsoft's iOS app publishes
+only individual files, so OneDrive folders are greyed out in the picker. This is a limitation of
+OneDrive on iOS, not of Embedded, and nothing the app can work around. If you sync through OneDrive
+on Windows, the practical options are to use iCloud Drive for the phone and iPad, or to move boards
+between devices with <strong>Backup all boards</strong> and <strong>Import backup</strong>.</p></div>
 <p>Both devices then read and write <code>embedded.json</code> in that folder. Changes appear on the
 other device as soon as your storage provider syncs the file, usually within seconds.</p>
 <div class="note warn"><p>Boards merge one board at a time, and the most recently edited version of a
@@ -397,6 +404,36 @@ share or export it, or when you point an AI tool at your folder.</p>
 <p><strong>Wipe all data on this device…</strong> at the bottom of the share menu clears everything
 locally. Files already in a sync folder are not touched.</p>
 <p>Full details in the <a href="./">privacy policy</a>.</p>
+
+<h2 id="trouble">22. If something goes wrong</h2>
+<p>Embedded keeps everything on your device, which means a problem is almost always recoverable and
+your work is almost never the thing at risk. Two things are worth knowing before you need them.</p>
+
+<h3>The app opens to a message instead of your board</h3>
+<p>If the app fails to start, it says so rather than showing an empty screen, and offers four
+buttons: <strong>Try again</strong>, <strong>Save a backup</strong>, <strong>Copy the details</strong>
+and <strong>Report a problem</strong>. Take the backup first — it reads your boards straight out of
+local storage and does not need the rest of the app to be working — then try again. A backup saved
+here can be restored from <strong>Import backup</strong> in any later version.</p>
+
+<h3>Reporting anything else</h3>
+<p>Share icon → <strong>Report a problem…</strong>. It shows you a short description of your setup:
+the app version, the device, how many boards and topics you have, and any errors the app has
+recorded. <strong>Nothing is sent automatically, because there is nowhere for it to be sent</strong>
+— the app has no servers. You copy it, or open a prefilled issue on GitHub, and you can read every
+character beforehand.</p>
+<div class="note"><p>The report carries counts and version numbers only. No topic titles, notes,
+tags, board names or folder paths are included, so it is safe to attach to a public issue.</p></div>
+
+<h3>Things that are not faults</h3>
+<ul>
+  <li><strong>A sync folder stops updating.</strong> Check your storage provider has finished syncing
+      <code>embedded.json</code> on both devices — most apps show a tick or a cloud icon on the file.</li>
+  <li><strong>OneDrive is greyed out in the Files picker on iPhone or iPad.</strong> See
+      <a href="#sync">Syncing devices</a> above.</li>
+  <li><strong>&ldquo;Device storage is full&rdquo;.</strong> Local storage in a web view is capped. Save a
+      backup, then wipe or prune old boards, or link a sync folder so the data lives in a file instead.</li>
+</ul>
 
 <footer>
   Embedded is free and open source.

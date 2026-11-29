@@ -48,13 +48,13 @@ Embedded has no built-in assistant and never asks you to pay for tokens. It does
 Three ways to hand a map over
 - Copy for AI puts the whole board on the clipboard as structured Markdown. Paste it into any chat app.
 - Point a coding agent at your sync folder. The app keeps a readable description of every board beside the data, so an agent can read the plan and edit it directly.
-- Connect the included MCP server and an assistant gets real tools - create boards, add topics, nest them, draw connections, set priorities - and the changes appear in the open app within seconds.
+- On a computer, connect the companion MCP server - a free download from the project's GitHub page - and an assistant gets real tools: create boards, add topics, nest them, draw connections, set priorities. The changes appear in the open app within seconds.
 
 No account, no servers, no subscription
-There is no sign-up, because there is nothing to sign up to. No analytics, no advertising, no tracking. Nothing is uploaded, because there is nowhere to upload it. Your maps live on your device.
+There is no sign-up, because there is nothing to sign up to. No analytics, no advertising, no tracking. Nothing is uploaded, because there is nowhere to upload it. Your maps live on your device, and if anything ever goes wrong the app can still save them out before you reload it.
 
 Sync without trusting anyone new
-Link a folder you already sync - iCloud Drive, OneDrive, anything that appears in Files - and your devices share the same boards through it. You are not handing your plans to another company.
+Link a folder you already sync and your devices share the same boards through it, as one ordinary file. You are not handing your plans to another company. On iPhone and iPad, use iCloud Drive: OneDrive's iOS app does not publish its folders to the Files app, so they cannot be picked there.
 
 Connections that mean something
 Nesting says what is part of what. Connections cut across that: this calls that, this reads from that, this is blocked by that. Each one carries a label and a note on why it exists, which is the part a plain outline always loses.
@@ -73,7 +73,7 @@ Pinch to zoom, drag to nest, long-press for everything else. The same app on iPh
 
 Free. No in-app purchases, no advertising, no upsell.
 ```
-_2,367 characters._
+_2,613 characters._
 
 ## Fields on the **App Information** page, not the version page
 
@@ -127,8 +127,18 @@ things; the five that are text are the headings below, in their order, so a revi
 tick them off without reading prose. The sixth, the screen recording, is a file — see
 **Screen recording for review** underneath.
 
-Paste the block into **App Review Information → Notes** and resubmit. Nothing in the app
-needs to change: this rejection is a request for information, not a defect report.
+Paste the block into **App Review Information → Notes** and resubmit, selecting the
+**1.0.7** build rather than the rejected 1.0.3.
+
+The rejection asked for information, not a fix, but reviewing the app against Apple's own
+list of common issues turned up four things worth correcting before it goes back:
+
+| Found | Guideline it touches | Done in |
+|---|---|---|
+| A web view that throws left a blank screen, indistinguishable from a crash | 2.1 App Completeness | Boot guard and recovery panel |
+| No privacy policy link inside the app, only in App Store Connect | 5.1.1(i) | Help & support menu |
+| No way to report a problem without a GitHub account and a browser | 1.5 Developer Information | "Report a problem…" |
+| The description promised OneDrive sync, which iOS does not allow | 2.3 Accurate Metadata | Description and tutorial |
 
 ```
 PURPOSE AND TARGET AUDIENCE
@@ -154,7 +164,8 @@ There are two bars. The bottom bar holds the drawing actions; the top bar holds 
 - Layout: the top bar's "View & layout" menu switches between mind map, left-to-right logic chart and free placement.
 - Copy for AI: top bar, the up-arrow menu, "Copy this board for AI". This puts the whole board on the clipboard as Markdown.
 - Export: the same menu - Image (PNG), Image (SVG), Markdown, Mermaid, or a backup of every board as one .json file.
-- Optional folder sync: the same menu, "Link a sync folder...". This opens the iOS Files picker. Pick any folder you already sync and the app keeps its boards there as embedded.json. Nothing is synced until you pick a folder, and the app can only ever see the folder you picked.
+- Optional folder sync: the same menu, "Link a sync folder...". This opens the iOS Files picker. Pick any folder you already sync and the app keeps its boards there as embedded.json. Nothing is synced until you pick a folder, and the app can only ever see the folder you picked. On iOS, use iCloud Drive - OneDrive's iOS app does not publish folders to the Files app, which the App Store description now states.
+- Support, privacy policy and problem reporting: the same menu, under "Help & support". "How to use Embedded" opens the full guide in Safari, "Privacy policy" opens the policy, and "Report a problem..." assembles a report and shows you every character of it before you send it anywhere.
 
 EXTERNAL SERVICES, TOOLS AND PLATFORMS
 
@@ -171,6 +182,12 @@ None. The app functions identically in every region. There is no region-specific
 REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
 
 Neither applies. The app is a general productivity tool and operates in no regulated industry. It contains no third-party content, no licensed material and no protected material - all content in the app is either written by the developer or created by the user on the device.
+
+HANDLING FAILURE
+
+The interface is a web view, and a web view that throws paints nothing - which would leave a reviewer looking at a blank screen with no way to tell a crash from a slow start. Build 1.0.7 adds a boot guard that runs before the app's own code: if the app has not reported itself running, or its startup throws, a recovery panel appears naming the error and offering Try again, Save a backup, Copy the details and Report a problem. The backup button reads local storage directly, so a user can rescue their work even when nothing else in the app is functioning. To see it, there is nothing to do - it only appears on failure.
+
+Problems are recorded on the device in a twelve-entry log and shown in the report. The report contains the version, the device, how many boards and topics exist, and the recorded errors. It contains no titles, notes, tags, board names or folder paths, which is stated in the dialog that shows it.
 
 ADDITIONAL
 
@@ -208,6 +225,9 @@ Shot list, in order:
 9. **Copy for AI**: the up-arrow menu in the top bar → Copy this board for AI. This is the
    feature the listing leads on, so it is worth the three seconds.
 10. **Export**: the same menu → Image (PNG), show the share sheet, cancel.
+11. **Help & support**: scroll the same menu to the bottom and rest on it for two seconds,
+    so the guide, the privacy policy and "Report a problem" are legible. This is the
+    cheapest way to answer three of the reviewer's questions without a word of narration.
 
 Do **not** record the sync-folder picker on an iPad linked to OneDrive — that is the one
 flow that does not currently work there (OneDrive publishes no folder provider), and there

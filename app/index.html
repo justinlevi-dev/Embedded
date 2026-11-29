@@ -351,9 +351,149 @@ textarea.inp{resize:vertical;min-height:150px;line-height:1.55}
   .overlay{align-items:flex-end;padding:0}
   .sheet{border-radius:22px 22px 0 0;max-height:92%;padding-bottom:calc(18px + var(--sab))}
 }
+
+.diag{margin:0;padding:11px 12px;border-radius:12px;background:var(--inp-bg,rgba(0,0,0,.22));
+  border:1px solid var(--hair);color:var(--muted);
+  font:11.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  white-space:pre-wrap;word-break:break-word;max-height:150px;overflow:auto}
+
+/* ---- recovery panel ----------------------------------------------------
+   This has to render on the one occasion the rest of the app has not, so it
+   depends on nothing above it: no custom properties, no shared classes, its
+   own colours. Dark only, because when it shows we cannot know the theme. */
+#recovery{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
+  padding:20px;overflow:auto;background:#04050b;color:#e8ecff;
+  font:14px/1.6 "SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
+#recovery[hidden]{display:none}
+.rec-card{width:min(540px,100%);background:#11142433;background:rgba(17,20,36,.92);
+  border:1px solid rgba(130,150,255,.22);border-radius:20px;padding:24px 24px 20px}
+.rec-card h2{margin:0 0 10px;font-size:18px;font-weight:650;letter-spacing:-.01em}
+.rec-card p{margin:0 0 14px;color:#9aa4c6}
+.rec-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.rec-acts button{font:inherit;padding:9px 16px;border-radius:980px;cursor:pointer;
+  border:1px solid rgba(130,150,255,.3);background:rgba(130,150,255,.09);color:#e8ecff}
+.rec-acts button.primary{background:#00E5FF;color:#04050b;border-color:transparent;font-weight:600}
+#recWhat{margin:0 0 10px;padding:12px;border-radius:12px;background:rgba(0,0,0,.4);
+  color:#8fe9ff;font:11.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  white-space:pre-wrap;word-break:break-word;max-height:190px;overflow:auto}
+.rec-note{font-size:12px;margin:0!important}
 </style>
 </head>
 <body>
+
+<div id="recovery" hidden>
+  <div class="rec-card" role="alertdialog" aria-labelledby="recTitle">
+    <h2 id="recTitle">Embedded didn’t finish loading</h2>
+    <p>Your boards are still on this device — nothing has been lost. Save a backup first if
+    you want to be certain, then try again.</p>
+    <div class="rec-acts">
+      <button id="recRetry" class="primary">Try again</button>
+      <button id="recSave">Save a backup</button>
+      <button id="recCopy">Copy the details</button>
+      <button id="recReport">Report a problem</button>
+    </div>
+    <pre id="recWhat"></pre>
+    <p class="rec-note">Those details are the error, the app version and how many boards you
+    have. No board content is included.</p>
+  </div>
+</div>
+
+<script>
+/* Boot guard. The only script in this file that depends on nothing else, and
+   deliberately so: if the app’s own script fails to parse, this is what is
+   left standing. A web view that throws paints nothing, and a blank screen is
+   indistinguishable from a crash — to the person using it, and to anyone
+   reviewing it. So record every error from the first line, and if the app has
+   not reported itself running within a few seconds, show a way out. */
+(function(){
+  var KEY='embedded.errors', MAX=12, shown=false;
+  function stored(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch(e){ return []; } }
+  function note(kind,msg,where){
+    var rec={t:new Date().toISOString(),kind:kind,
+             msg:String(msg==null?'':(msg.message||msg)).slice(0,400),
+             where:String(where||'').slice(0,200)};
+    window.__embErrors.push(rec);
+    try{ localStorage.setItem(KEY,JSON.stringify(stored().concat([rec]).slice(-MAX))); }catch(e){}
+    return rec;
+  }
+  /* Everything the report needs and nothing it does not: no titles, no notes,
+     no tags, no folder path. Counts only. */
+  function diagnostics(){
+    var v=(window.EmbeddedNativeInfo&&window.EmbeddedNativeInfo.version)
+        ||(window.EmbeddedDesktop&&window.EmbeddedDesktop.version)||'unknown';
+    var plat=(window.EmbeddedNativeInfo&&window.EmbeddedNativeInfo.platform)
+        ||(window.EmbeddedDesktop?'windows':'browser');
+    var L=['Embedded '+v+' ('+plat+')',
+           navigator.userAgent,
+           'screen '+screen.width+'×'+screen.height+' @'+(window.devicePixelRatio||1)
+             +', view '+innerWidth+'×'+innerHeight];
+    try{
+      var raw=localStorage.getItem('embedded.v1');
+      if (raw){
+        var d=JSON.parse(raw), t=0;
+        (d.boards||[]).forEach(function(b){ t+=(b.nodes||[]).length; });
+        L.push('data '+(d.boards||[]).length+' board(s), '+t+' topic(s), '
+               +Math.round(raw.length/1024)+' KB');
+      } else L.push('data none stored yet');
+    }catch(e){ L.push('data unreadable: '+e); }
+    var all=stored().concat(window.__embErrors.filter(function(r){ return stored().indexOf(r)<0; }));
+    var seen={}, uniq=[];
+    all.forEach(function(r){ var k=r.kind+r.msg+r.where; if(!seen[k]){ seen[k]=1; uniq.push(r); } });
+    L.push('', uniq.length?'Recent problems:':'No errors recorded.');
+    uniq.slice(-MAX).forEach(function(r){ L.push('  '+r.t+'  '+r.kind+'  '+r.msg+(r.where?'  @ '+r.where:'')); });
+    return L.join('\n');
+  }
+  function show(why){
+    if (shown) return; shown=true;
+    var el=document.getElementById('recovery');
+    if (!el) return;                                   /* nothing to show it in */
+    if (why) note('boot',why,'');
+    document.getElementById('recWhat').textContent=diagnostics();
+    el.hidden=false;
+  }
+  window.__embErrors=[];
+  window.__embNote=note;
+  window.__embDiagnostics=diagnostics;
+  window.__embFail=show;
+  window.__embBooted=false;
+
+  /* An error before boot is recorded but does not itself raise the panel: a
+     warning from a stylesheet or a failed image is not a dead app. The
+     watchdog below decides, and the app’s own catch calls show() directly. */
+  window.addEventListener('error',function(ev){
+    note('error',ev.message||ev.error||'Unknown error',(ev.filename||'')+(ev.lineno?':'+ev.lineno:''));
+  });
+  window.addEventListener('unhandledrejection',function(ev){
+    note('promise',ev.reason||'Unknown rejection','');
+  });
+  setTimeout(function(){ if (!window.__embBooted) show('The app did not finish starting within 8 seconds.'); },8000);
+
+  function ready(fn){ if (document.readyState!=='loading') fn();
+                      else document.addEventListener('DOMContentLoaded',fn); }
+  ready(function(){
+    var q=function(id){ return document.getElementById(id); };
+    q('recRetry').onclick=function(){ location.reload(); };
+    q('recSave').onclick=function(){
+      var raw=localStorage.getItem('embedded.v1')||localStorage.getItem('ideamap.v1')||'';
+      if (!raw) return alert('There is nothing stored on this device yet.');
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+      a.download='embedded-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    q('recCopy').onclick=function(){
+      var t=diagnostics();
+      try{ window.webkit.messageHandlers.embedded.postMessage({cmd:'copy',text:t}); return; }catch(e){}
+      try{ navigator.clipboard.writeText(t); }catch(e){}
+    };
+    q('recReport').onclick=function(){
+      location.href='https://github.com/justinlevi-dev/Embedded/issues/new?title='
+        +encodeURIComponent('Embedded did not load')
+        +'&body='+encodeURIComponent('What I was doing:\n\n\n---\n```\n'+diagnostics()+'\n```');
+    };
+  });
+})();
+</script>
 <div id="aurora"><i></i><i></i><i></i></div>
 
 <header id="topbar">
@@ -608,7 +748,7 @@ function save(touch=true,toFile=true){
 let storageWarned=false;
 function persistLocal(){
   try { localStorage.setItem(STORE,JSON.stringify(S)); }
-  catch(e){ if (storageWarned) return; storageWarned=true;
+  catch(e){ window.__embNote('storage',e,''); if (storageWarned) return; storageWarned=true;
     toast(e.name==='QuotaExceededError'?'Device storage is full — link a sync folder or save a backup':'This browser view can’t save. Open the file directly in Chrome/Edge, or link a sync folder.',6000); }
 }
 const board=()=>S.boards.find(b=>b.id===S.current);
@@ -2005,12 +2145,50 @@ $('#syncPill').onclick=()=>{ if (Sync.state==='permission') return Sync.reconnec
 
 /* ---------------- share / AI / export menu ---------------- */
 const TUTORIAL_URL='https://justinlevi-dev.github.io/Embedded/tutorial.html';
+const PRIVACY_URL='https://justinlevi-dev.github.io/Embedded/';
+const ISSUES_URL='https://github.com/justinlevi-dev/Embedded/issues/new';
 /* Both shells intercept an http navigation and hand it to the real browser, leaving
    the app where it is. In a plain browser tab there is nothing to intercept it, so
    open a new tab instead of navigating the app away. */
-function openTutorial(){
-  if (NATIVE || window.EmbeddedDesktop) location.href=TUTORIAL_URL;
-  else window.open(TUTORIAL_URL,'_blank','noopener');
+function openExternal(url){
+  if (NATIVE || window.EmbeddedDesktop) location.href=url;
+  else window.open(url,'_blank','noopener');
+}
+const openTutorial=()=>openExternal(TUTORIAL_URL);
+
+/* Reporting a problem. The app has no servers, so there is nowhere for it to
+   send a report to - which means the honest version of this feature is to
+   assemble the report, show the user exactly what is in it, and let them
+   decide where it goes. Counts and versions only: a bug report should never
+   be a way for the contents of someone's board to leave their device. */
+function reportProblem(){
+  const diag=window.__embDiagnostics();
+  const ta=h('textarea',{class:'inp',rows:3,
+    placeholder:'What were you doing, and what did you expect to happen instead?'});
+  const NL=String.fromCharCode(10);
+  const compose=()=>[ta.value.trim()||'(no description given)','','---','```',diag,'```'].join(NL);
+  const ov=h('div',{class:'overlay',onclick:e=>{ if (e.target===ov) ov.remove(); }},
+    h('div',{class:'sheet',role:'dialog','aria-label':'Report a problem'},
+      h('div',{class:'sheet-top'},h('strong',{text:'Report a problem'})),
+      h('p',{class:'muted',style:'margin:2px 0 16px;font-size:13px',
+        text:'Nothing is sent from the app — Embedded has no servers. You choose where this goes.'}),
+      h('label',{class:'fld'},h('span',{text:'What happened'}),ta),
+      h('div',{class:'fld'},h('span',{text:'Attached details'}),h('pre',{class:'diag',text:diag})),
+      h('p',{class:'muted',style:'font-size:12px;margin:-8px 0 0'},
+        'Version, device and how many boards you have. No titles, notes, tags or folder names.'),
+      h('div',{class:'sheet-foot'},
+        h('button',{text:'Close',onclick:()=>ov.remove()}),
+        h('span',{class:'muted',style:'font-size:12px',text:'Your boards stay on this device'}),
+        h('button',{text:'Copy',onclick:()=>{ writeClipboard(compose()); toast('Copied — paste it wherever suits you'); }}),
+        h('button',{class:'primary',text:'Open an issue',onclick:()=>{
+          /* A URL this long is fine on GitHub but not infinite; if the note runs
+             away, send the diagnostics and let them paste the rest. */
+          const body=compose().slice(0,6000);
+          openExternal(ISSUES_URL+'?title='+encodeURIComponent('Problem in Embedded')+
+                       '&body='+encodeURIComponent(body));
+          ov.remove();
+        }}))));
+  document.body.append(ov);
 }
 $('#shareBtn').onclick=()=>toggleMenu('#shareMenu',buildShareMenu);
 function buildShareMenu(m){
@@ -2030,8 +2208,10 @@ function buildShareMenu(m){
     mBtn('This board as Mermaid',()=>download(`${slug(board().name)}.mmd`,exportMermaid(),'text/plain'),{sub:'for README / PR'}),
     mBtn('Backup all boards',()=>download(`embedded-backup-${new Date().toISOString().slice(0,10)}.json`,Sync.payload(),'application/json'),{sub:'.json'}),
     mBtn('Import backup…',()=>$('#importFile').click(),{sub:'.json'}));
-  m.append(h('div',{class:'label',text:'Help'}),
-    mBtn('How to use Embedded',openTutorial,{sub:'Guide'}));
+  m.append(h('div',{class:'label',text:'Help & support'}),
+    mBtn('How to use Embedded',openTutorial,{sub:'Guide'}),
+    mBtn('Report a problem…',reportProblem,{sub:'Nothing is sent automatically'}),
+    mBtn('Privacy policy',()=>openExternal(PRIVACY_URL),{sub:'Nothing is collected'}));
   /* Desktop app only: the native menu bar is hidden, so updates live here too. */
   if (window.EmbeddedDesktop) m.append(
     mBtn('Check for updates…',()=>window.EmbeddedDesktop.checkForUpdates(),{sub:'v'+window.EmbeddedDesktop.version}));
@@ -2252,8 +2432,15 @@ window.addEventListener('resize',applyView);
 window.addEventListener('beforeunload',()=>{ clearTimeout(saveT); if (S) persistLocal(); });
 document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='hidden' && S) persistLocal(); });
 
-load(); applyTheme(); applyPrefs(); renderAll(); Sync.init();
-if (NATIVE) native({cmd:'ready'});
+/* Anything thrown in here leaves a blank page behind it, so tell the boot
+   guard at once rather than making it wait out its watchdog. */
+try {
+  load(); applyTheme(); applyPrefs(); renderAll(); Sync.init();
+  window.__embBooted=true;
+  if (NATIVE) native({cmd:'ready'});
+} catch (e) {
+  window.__embFail(e && e.stack ? e.stack.split(String.fromCharCode(10)).slice(0,3).join(' ← ') : String(e));
+}
 </script>
 </body>
 </html>

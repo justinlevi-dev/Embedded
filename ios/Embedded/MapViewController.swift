@@ -38,6 +38,16 @@ final class MapViewController: UIViewController, WKScriptMessageHandler, WKNavig
         config.userContentController.add(WeakHandler(self), name: "embedded")
         config.websiteDataStore = .default()   // persistent localStorage on device
 
+        // The page needs to name its own version in a problem report, and the only
+        // honest source for that is the bundle - hard-coding it in index.html gives
+        // you two numbers to keep in step and eventually two different answers.
+        let info = Bundle.main.infoDictionary
+        let short = (info?["CFBundleShortVersionString"] as? String) ?? "?"
+        let build = (info?["CFBundleVersion"] as? String) ?? "?"
+        let js = "window.EmbeddedNativeInfo={version:'\(short)',build:'\(build)',platform:'iOS'};"
+        config.userContentController.addUserScript(
+            WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+
         web = WKWebView(frame: view.bounds, configuration: config)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.isOpaque = false
@@ -56,6 +66,10 @@ final class MapViewController: UIViewController, WKScriptMessageHandler, WKNavig
 
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "app") {
             web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        } else {
+            // Only reachable from a broken build, but a broken build that says so is
+            // worth far more than one that shows an empty dark rectangle.
+            showFatal("Embedded could not find its interface files. Please reinstall the app.")
         }
 
         restoreBookmark()
@@ -67,6 +81,25 @@ final class MapViewController: UIViewController, WKScriptMessageHandler, WKNavig
     deinit {
         timer?.invalidate()
         folderURL?.stopAccessingSecurityScopedResource()
+    }
+
+    /// Last resort for a failure the web view cannot report, because the web view
+    /// never loaded. Anything thrown after this point is handled in the page by the
+    /// boot guard in index.html.
+    private func showFatal(_ message: String) {
+        let label = UILabel()
+        label.text = message
+        label.numberOfLines = 0
+        label.textAlignment = .center
+        label.textColor = UIColor(red: 0.91, green: 0.925, blue: 1, alpha: 1)
+        label.font = .preferredFont(forTextStyle: .body)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 32),
+            label.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -32),
+        ])
     }
 
     @objc private func becameActive() { poll() }

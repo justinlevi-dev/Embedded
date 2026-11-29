@@ -351,6 +351,17 @@ textarea.inp{resize:vertical;min-height:150px;line-height:1.55}
   .overlay{align-items:flex-end;padding:0}
   .sheet{border-radius:22px 22px 0 0;max-height:92%;padding-bottom:calc(18px + var(--sab))}
 }
+/* The dock is 448px of fixed-width buttons, and no iPhone is 448 points wide.
+   Centred, it ran off both edges - taking half of Undo and half of the
+   actions button with it. Below that width it spans the screen instead and
+   the buttons share what there is: 36pt each on the narrowest supported
+   phone, the full 42 as soon as there is room. */
+@media (max-width:480px){
+  #dock{left:8px;right:8px;transform:none;justify-content:space-between;gap:0;padding:6px 4px}
+  #dock button{flex:1 1 0;min-width:0;width:auto;max-width:42px;border-radius:14px}
+  #dock .plus{flex:0 0 46px;width:46px;height:46px;max-width:none;margin:0 3px;border-radius:50%}
+  #dock .sep{flex:0 0 1px;margin:0 2px}
+}
 
 .diag{margin:0;padding:11px 12px;border-radius:12px;background:var(--inp-bg,rgba(0,0,0,.22));
   border:1px solid var(--hair);color:var(--muted);
@@ -408,10 +419,21 @@ textarea.inp{resize:vertical;min-height:150px;line-height:1.55}
 (function(){
   var KEY='embedded.errors', MAX=12, shown=false;
   function stored(){ try{ return JSON.parse(localStorage.getItem(KEY))||[]; }catch(e){ return []; } }
+  /* An error from a file: URL names the whole path, and on a desktop that path
+     contains the person's account name. This report is meant to be pasteable
+     into a public issue, so every path is cut back to its last segment. */
+  function scrub(t){
+    var BS=String.fromCharCode(92);
+    return String(t==null?'':(t.message||t)).split(' ').map(function(w){
+      if (w.indexOf('://')<0 && w.indexOf(':'+BS)<0 && w.indexOf(BS)<0 && w.charAt(0)!=='/') return w;
+      var i=Math.max(w.lastIndexOf('/'),w.lastIndexOf(BS));
+      return i<0?w:w.slice(i+1);
+    }).join(' ');
+  }
   function note(kind,msg,where){
     var rec={t:new Date().toISOString(),kind:kind,
-             msg:String(msg==null?'':(msg.message||msg)).slice(0,400),
-             where:String(where||'').slice(0,200)};
+             msg:scrub(msg).slice(0,400),
+             where:scrub(where).slice(0,200)};
     window.__embErrors.push(rec);
     try{ localStorage.setItem(KEY,JSON.stringify(stored().concat([rec]).slice(-MAX))); }catch(e){}
     return rec;
@@ -473,18 +495,30 @@ textarea.inp{resize:vertical;min-height:150px;line-height:1.55}
   ready(function(){
     var q=function(id){ return document.getElementById(id); };
     q('recRetry').onclick=function(){ location.reload(); };
+    /* The native bridge belongs to the shell, not to the app's script, so it is
+       still there when the app is not. On iOS it is also the only way out: a
+       web view will not save a file from a link, it has to go through the
+       share sheet. */
+    var bridge=function(msg){
+      try{ window.webkit.messageHandlers.embedded.postMessage(msg); return true; }catch(e){ return false; }
+    };
+    var flash=function(btn,text){ var was=btn.textContent; btn.textContent=text;
+                                  setTimeout(function(){ btn.textContent=was; },1600); };
     q('recSave').onclick=function(){
       var raw=localStorage.getItem('embedded.v1')||localStorage.getItem('ideamap.v1')||'';
-      if (!raw) return alert('There is nothing stored on this device yet.');
+      if (!raw) return flash(this,'Nothing stored yet');
+      var name='embedded-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      if (bridge({cmd:'share',name:name,text:raw})) return;
       var a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
-      a.download='embedded-backup-'+new Date().toISOString().slice(0,10)+'.json';
+      a.download=name;
       document.body.appendChild(a); a.click(); a.remove();
+      flash(this,'Saved');
     };
     q('recCopy').onclick=function(){
       var t=diagnostics();
-      try{ window.webkit.messageHandlers.embedded.postMessage({cmd:'copy',text:t}); return; }catch(e){}
-      try{ navigator.clipboard.writeText(t); }catch(e){}
+      if (!bridge({cmd:'copy',text:t})){ try{ navigator.clipboard.writeText(t); }catch(e){} }
+      flash(this,'Copied');
     };
     q('recReport').onclick=function(){
       location.href='https://github.com/justinlevi-dev/Embedded/issues/new?title='
@@ -2196,7 +2230,12 @@ function buildShareMenu(m){
   m.append(h('div',{class:'label',text:'Sync between devices'}));
   if (Sync.state==='linked') m.append(h('div',{class:'note',text:`Synced with folder “${Sync.name}”. Edits on any device (or by an AI) appear here within seconds.`}),mBtn('Unlink folder',()=>Sync.unlink()));
   else if (Sync.state==='permission') m.append(mBtn(`Reconnect “${Sync.name}”`,()=>Sync.reconnect()),mBtn('Unlink folder',()=>Sync.unlink()));
-  else m.append(h('div',{class:'note',text:'Pick a folder that’s synced on all your devices (OneDrive, iCloud Drive…). The map lives there as embedded.json — no servers, no exporting.'}),
+  /* iOS only offers folders from providers that publish them to the Files app,
+     and OneDrive's iOS app does not - so naming it here would send people to a
+     greyed-out picker. */
+  else m.append(h('div',{class:'note',text:NATIVE
+      ?'Pick a folder in iCloud Drive that’s synced on all your devices. The map lives there as embedded.json — no servers, no exporting.'
+      :'Pick a folder that’s synced on all your devices (OneDrive, iCloud Drive…). The map lives there as embedded.json — no servers, no exporting.'}),
     mBtn('Link a sync folder…',()=>Sync.link(),{disabled:!NATIVE&&!window.showDirectoryPicker}));
   m.append(h('div',{class:'label',text:'AI access'}),
     h('div',{class:'note',text:'A linked folder also gets embedded-for-ai.md. Point Claude, ChatGPT, Codex, Cursor… at the folder (or connect the Embedded MCP server) and they can read and edit your map.'}),

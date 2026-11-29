@@ -24,14 +24,21 @@ const ok = (l, c, d = '') => { if (c) { pass++; console.log('  PASS  ' + l); } e
    copy shares the real page's origin here, which is what makes its localStorage
    the same localStorage. Removed again in the finally at the bottom. */
 const scratch = [];
-function brokenCopy(find, replace, tag){
-  const src = fs.readFileSync(INDEX, 'utf8');
-  if (!src.includes(find)) throw new Error('anchor missing from index.html: ' + find);
-  const out = path.join(path.dirname(INDEX), '.broken-' + tag + '.html');
-  fs.writeFileSync(out, src.replace(find, replace), 'utf8');
+function variant(tag, edits){
+  let src = fs.readFileSync(INDEX, 'utf8');
+  for (const [find, replace] of edits){
+    if (!src.includes(find)) throw new Error('anchor missing from index.html: ' + find);
+    src = src.replace(find, replace);
+  }
+  const out = path.join(path.dirname(INDEX), '.variant-' + tag + '.html');
+  fs.writeFileSync(out, src, 'utf8');
   scratch.push(out);
   return out;
 }
+const BREAK_BOOT = ['load(); applyTheme();', 'load(); notAFunction(); applyTheme();'];
+/* Stands in for the iOS shell: the same message handler the Swift side
+   registers, recording what it is sent instead of acting on it. */
+const FAKE_IOS = ['<body>', '<body><script>window.__sent=[];window.webkit={messageHandlers:{embedded:{postMessage:m=>window.__sent.push(m)}}};</script>'];
 const cleanUp = () => scratch.forEach(f => { try { fs.unlinkSync(f); } catch (e) {} });
 
 /* One window for the whole run, navigated between pages. Destroying a window
@@ -61,7 +68,7 @@ app.whenReady().then(async () => {
   ok('still hidden 9s in', g2 === true);
 
   console.log('--- a boot that throws shows it instead of a blank page ---');
-  await go(brokenCopy('load(); applyTheme();', 'load(); notAFunction(); applyTheme();', 'boot'), 2500);
+  await go(variant('boot', [BREAK_BOOT]), 2500);
   const b1 = await ev(`const r=document.getElementById('recovery');
     return {shown: r.hidden===false,
             booted: window.__embBooted===true,
@@ -73,6 +80,14 @@ app.whenReady().then(async () => {
      ['Try again','Save a backup','Copy the details','Report a problem'].every(t => b1.buttons.includes(t)),
      b1.buttons.join(','));
   ok('the error itself is named', /notAFunction/.test(b1.what), b1.what.slice(0, 120));
+  /* The page is a file: URL, so an unscrubbed stack names the whole path -
+     which on a desktop contains the account name, in a report meant to be
+     pasted into a public issue. */
+  ok('but no file path reaches the report',
+     !/file:|[A-Za-z]:[\/]|Users[\/]/.test(b1.what),
+     (b1.what.match(/\S*(?:file:|Users)\S*/) || [''])[0]);
+  ok('while the filename and line survive', /\.html:\d+/.test(b1.what),
+     (b1.what.match(/\S*\.html\S*/) || ['none'])[0]);
   ok('so is the version', /^Embedded \S+ \(/.test(b1.what), b1.what.split('\n')[0]);
 
   /* The whole point of the backup button: the data is reachable from the panel
@@ -81,6 +96,39 @@ app.whenReady().then(async () => {
     return {stored: !!raw, counted: /data \\d+ board/.test(document.getElementById('recWhat').textContent)};`);
   ok('the stored data is still readable from the panel', b2.stored === true);
   ok('and the report says how much there is', b2.counted === true);
+
+  /* On iOS a link cannot save a file; the only way out of a web view is the
+     share sheet, through the shell. The bridge outlives the app's script, so
+     the panel has to use it - otherwise the one button that matters most does
+     nothing on the one platform under review. */
+  console.log('--- on iOS, the dead app can still hand the data to the share sheet ---');
+  await go(variant('ios-boot', [FAKE_IOS, BREAK_BOOT]), 2500);
+  const i1 = await ev(`
+    const stored=localStorage.getItem('embedded.v1');
+    window.__sent.length=0;
+    document.getElementById('recSave').click();
+    document.getElementById('recCopy').click();
+    const share=window.__sent.find(m=>m.cmd==='share'), copy=window.__sent.find(m=>m.cmd==='copy');
+    return {shown: !document.getElementById('recovery').hidden,
+            share: !!share, name: share&&share.name, whole: !!share && share.text===stored && stored.length>50,
+            copy: !!copy && /^Embedded /.test(copy.text)};`);
+  ok('the panel shows inside the shell too', i1.shown);
+  ok('Save a backup goes to the share sheet', i1.share, 'no share message sent');
+  ok('as a dated .json file', /^embedded-backup-\d{4}-\d\d-\d\d\.json$/.test(i1.name || ''), i1.name);
+  ok('carrying the stored boards byte for byte', i1.whole);
+  ok('Copy the details goes to the native clipboard', i1.copy);
+
+  console.log('--- the app only names sync providers that work on the device ---');
+  await go(variant('ios', [FAKE_IOS]), 2500);
+  const n1 = await ev(`buildShareMenu(document.getElementById('shareMenu'));
+    return {booted: window.__embBooted===true, note: document.querySelector('#shareMenu .note').textContent};`);
+  ok('the app boots inside the stand-in shell', n1.booted);
+  ok('on iOS the sync note points at iCloud Drive', /iCloud Drive/.test(n1.note), n1.note);
+  ok('and does not offer OneDrive, which iOS cannot pick', !/OneDrive/.test(n1.note), n1.note);
+  await go(INDEX, 2500);
+  const n2 = await ev(`buildShareMenu(document.getElementById('shareMenu'));
+    return document.querySelector('#shareMenu .note').textContent;`);
+  ok('elsewhere it still does', /OneDrive/.test(n2), n2);
 
   console.log('--- the report carries no board content ---');
   await go(INDEX, 2500);

@@ -47,8 +47,22 @@ app.whenReady().then(async () => {
   const part = session.fromPartition('shot-'+Date.now());
   const win = new BrowserWindow({ show:false, width:1100, height:1400,
     webPreferences:{ contextIsolation:true, nodeIntegration:false, sandbox:false, session:part } });
-  await win.loadFile(INDEX);
+  /* These are iPhone and iPad screenshots, so the page has to believe it is in
+     the iOS shell: several strings differ there (the sync note names only the
+     providers iOS can actually pick), and a store screenshot showing text the
+     iOS build never displays is exactly what guideline 2.3 is about. The shim
+     is the same message handler the Swift side registers, swallowing what it
+     is sent. The copy sits beside index.html and is removed on exit. */
+  const SHIM = '<body><script>window.webkit={messageHandlers:{embedded:{postMessage(){}}}};</script>';
+  const src = fs.readFileSync(INDEX,'utf8');
+  if (!src.includes('<body>')) throw new Error('index.html has no bare <body> to shim');
+  const IOS = path.join(path.dirname(INDEX), '.ios-shots.html');
+  fs.writeFileSync(IOS, src.replace('<body>', SHIM), 'utf8');
+  process.on('exit', () => { try { fs.unlinkSync(IOS); } catch (e) {} });
+  await win.loadFile(IOS);
   await sleep(2200);
+  if (!await win.webContents.executeJavaScript('NATIVE===true && window.__embBooted===true'))
+    throw new Error('the iOS stand-in did not boot as native');
 
   const run = js => win.webContents.executeJavaScript(js);
   const data = fs.readFileSync(DATA,'utf8');

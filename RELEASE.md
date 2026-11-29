@@ -193,6 +193,9 @@ Repeat for 3–5 views (a full map, a folded branch, the AI export, the node edi
 
 ### Text fields
 
+→ **[LISTING.md](LISTING.md)** has every field written out and checked against Apple's
+character limits, plus the App Review notes. Copy from there rather than retyping.
+
 - [ ] **Name** (30 chars) — see [Naming](#naming)
 - [ ] **Subtitle** (30 chars) — e.g. `Plan software visually`
 - [ ] **Promotional text** (170 chars, editable without review)

@@ -162,17 +162,34 @@ Required, at these exact pixel sizes, portrait:
 
 Up to 10 each; 1 is the minimum but 3–5 tells a better story.
 
-The app currently ships for **iPhone and iPad** (`TARGETED_DEVICE_FAMILY: "1,2"`).
-If you don't own an iPad, you have two choices:
+The app ships for **iPhone and iPad** (`TARGETED_DEVICE_FAMILY: "1,2"`), so both sets
+are required.
 
-1. **Ship iPhone-only for 1.0** — change `TARGETED_DEVICE_FAMILY` to `"1"` in
-   `ios/project.yml`. Then no iPad screenshots are required. You can add iPad in 1.1.
-2. **Keep iPad support** and produce iPad-sized images. Since the app is a web app, a
-   desktop browser window sized to iPad proportions renders exactly what an iPad shows,
-   so screenshots can be composed that way at the required dimensions.
+**iPhone** — easy. A plain device screenshot (side button + volume up) taken from the
+TestFlight build on a 6.9" iPhone is already the exact required size. On a smaller
+iPhone, use the DevTools method below instead.
 
-On the iPhone, a plain device screenshot (side button + volume up) from the TestFlight
-build is already the correct pixel size for a 6.9" phone.
+**iPad, without owning an iPad** — the app is a web app, so Chrome renders pixel-for-pixel
+what an iPad renders. Chrome DevTools can capture at the exact device resolution:
+
+1. Open `app/index.html` **directly in Chrome** (double-click it — not through any
+   preview pane, which blocks storage; the app will tell you if it can't save).
+2. Build a board worth showing — the `web` or `api` template is a good starting point.
+   Screenshots are marketing: show a full, interesting map, not an empty canvas.
+3. `F12` → click the **device toolbar** icon (`Ctrl+Shift+M`).
+4. In the dimensions bar pick **Responsive**, then type the size and DPR:
+
+   | Shot | Width × Height | DPR | Captured file |
+   |---|---|---|---|
+   | iPad 13" portrait | `1032` × `1376` | `2` | 2064 × 2752 ✓ |
+   | iPhone 6.9" portrait | `440` × `956` | `3` | 1320 × 2868 ✓ |
+
+5. `⋮` (in the device toolbar, right side) → **Capture screenshot**. The PNG lands in
+   Downloads at full resolution — DevTools multiplies by the DPR for you.
+6. Check the pixel dimensions in Explorer before uploading. App Store Connect rejects
+   anything off by even one pixel.
+
+Repeat for 3–5 views (a full map, a folded branch, the AI export, the node editor).
 
 ### Text fields
 

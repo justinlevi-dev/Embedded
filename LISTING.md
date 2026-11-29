@@ -122,18 +122,97 @@ what `PRIVACY.md` states.
 
 ## App Review Information → Notes
 
-Paste this. It heads off the one guideline this app plausibly trips over — 4.2, minimum
-functionality, which exists to catch repackaged websites.
+Rewritten after the 2.1 "Information Needed" rejection of 2026-11-29. Apple listed six
+things; the five that are text are the headings below, in their order, so a reviewer can
+tick them off without reading prose. The sixth, the screen recording, is a file — see
+**Screen recording for review** underneath.
+
+Paste the block into **App Review Information → Notes** and resubmit. Nothing in the app
+needs to change: this rejection is a request for information, not a defect report.
 
 ```
-Embedded is an offline mind-mapping tool for planning software projects.
+PURPOSE AND TARGET AUDIENCE
 
-No account or sign-in is needed, so no demo credentials are required.
+Embedded is an offline mind-mapping tool for planning software projects. The audience is developers and technical people who plan work before they build it.
 
-The interface is rendered with WKWebView, but the entire app is bundled in the binary and runs fully offline — no remote URL is ever loaded, and the app makes no network requests of its own. It uses native iOS integrations throughout: the Files picker with security-scoped bookmarks for the optional sync folder, NSFileCoordinator for reading and writing it, the iOS share sheet for exporting images, the system clipboard, and native alerts.
+The problem it solves: a mind map is normally a drawing. It is readable by the person who drew it and by nobody else - least of all by the AI coding assistants those people now use every day, so the plan and the work drift apart. Embedded stores a board as plain structured data and gives three ways to hand that structure to an assistant: copy the whole board to the clipboard as Markdown, keep a readable description of every board beside the data in a folder a coding agent can read, or connect the companion MCP server on a computer. The value is that the plan stays somewhere your tools can reach.
 
-Optional folder sync is always initiated by the user through the Files picker. The app has no servers and collects no data.
+The app contains no AI of its own and sells no AI subscription.
+
+SETTING UP AND REACHING THE MAIN FEATURES
+
+No account, no sign-in, no demo credentials, no sample files. The app opens straight onto a working board with no setup at all.
+
+There are two bars. The bottom bar holds the drawing actions; the top bar holds boards, search, layout and the sync/AI/export menu (the up-arrow icon).
+
+- Add a topic: the + button in the bottom bar, or double-tap empty canvas. With a topic selected, + adds a child of it.
+- Nest a topic: drag one topic onto another.
+- Connect two topics: the link button in the bottom bar, then tap the two topics. Double-tap the connector to label it and record why it exists.
+- Topic details (description, links, tags, priority P1-P3, status, markers): double-tap a topic.
+- Outline view: the outline button in the bottom bar. An entire indented structure can be pasted into it.
+- Status board: the columns button in the bottom bar, next to the outline button.
+- Layout: the top bar's "View & layout" menu switches between mind map, left-to-right logic chart and free placement.
+- Copy for AI: top bar, the up-arrow menu, "Copy this board for AI". This puts the whole board on the clipboard as Markdown.
+- Export: the same menu - Image (PNG), Image (SVG), Markdown, Mermaid, or a backup of every board as one .json file.
+- Optional folder sync: the same menu, "Link a sync folder...". This opens the iOS Files picker. Pick any folder you already sync and the app keeps its boards there as embedded.json. Nothing is synced until you pick a folder, and the app can only ever see the folder you picked.
+
+EXTERNAL SERVICES, TOOLS AND PLATFORMS
+
+None. There are no data providers, no authentication services, no payment processors and no AI services. The app has no accounts, no servers and no analytics, and it makes no network requests of its own.
+
+The interface is rendered with WKWebView, but every file it loads is bundled in the binary and loaded from disk. No remote URL is ever loaded into the web view: any http or https navigation is intercepted in decidePolicyFor and handed to Safari with UIApplication.open, so the only way the app reaches the network at all is the user tapping the Help link, which opens the public tutorial page in Safari outside the app.
+
+Native iOS integrations used: UIDocumentPicker with security-scoped bookmarks for the optional sync folder, NSFileCoordinator for reading and writing it, UIActivityViewController for exporting images and files, UIPasteboard, and UIAlertController.
+
+REGIONAL DIFFERENCES
+
+None. The app functions identically in every region. There is no region-specific content, no region gating and no server to vary by region. The interface is English only.
+
+REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+
+Neither applies. The app is a general productivity tool and operates in no regulated industry. It contains no third-party content, no licensed material and no protected material - all content in the app is either written by the developer or created by the user on the device.
+
+ADDITIONAL
+
+There are no accounts, so there is no registration, login or account deletion flow to demonstrate.
+
+All user-generated content is local to the device. Nothing is published, shared to other users or transmitted anywhere, so there is no feed, no other users' content, and consequently no reporting or blocking mechanism to demonstrate.
+
+The app is free with no in-app purchases, no advertising and no paid content.
 ```
+
+### Screen recording for review
+
+Apple wants one recording, captured on a physical device on the current iOS, starting
+from launch and showing the typical flow. There is no login, no user-generated-content
+feed and no paid content, so none of their three bullet cases apply — it just has to show
+the app being used. Keep it under about two minutes.
+
+Record with the iOS screen recorder (Control Centre), then attach the file in the
+**App Review Information → Attachment** field, and say in the Notes that the recording is
+attached.
+
+Shot list, in order:
+
+1. **The home screen**, then tap the Embedded icon — Apple asks for the launch itself.
+2. **The board that opens**: pinch to zoom and drag to pan, so the canvas is obviously live.
+3. **Add a topic**: tap + in the bottom bar, type a title.
+4. **Nest it**: drag it onto another topic and let the layout settle.
+5. **Open its details**: double-tap the topic, add a description, set a priority and a
+   status marker, close the panel.
+6. **Draw a connection**: tap the link button in the bottom bar, tap two topics, then
+   double-tap the new connector and give it a label.
+7. **Outline view**: open it from the bottom bar, show the same structure as a list, close it.
+8. **Layout switch**: the top bar's View & layout menu, mind map → logic chart, so the
+   auto-layout is visible.
+9. **Copy for AI**: the up-arrow menu in the top bar → Copy this board for AI. This is the
+   feature the listing leads on, so it is worth the three seconds.
+10. **Export**: the same menu → Image (PNG), show the share sheet, cancel.
+
+Do **not** record the sync-folder picker on an iPad linked to OneDrive — that is the one
+flow that does not currently work there (OneDrive publishes no folder provider), and there
+is no reason to put it in front of a reviewer. If you want to show sync at all, use
+iCloud Drive.
 
 ---
 

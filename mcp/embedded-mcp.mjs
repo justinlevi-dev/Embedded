@@ -186,6 +186,80 @@ const TOOLS = [
       if (!parent || ms.some(m => m.parent !== parent)) throw new Error('Members must be siblings with the same parent');
       const sid = 's' + b.nextSum++; const n = createTopic(b, { title: a.title }); n.summary = sid; n.needsPlace = true;
       b.summaries.push({ id: sid, parent, members: ms.map(m => m.id), node: n.id }); touch(b); save(d); return { summary: sid, topic: n.id }; } },
+
+  /* ---- presentation ----
+     Content tools above decide what is on a board; these decide how it is shaped.
+     Without them a client has to edit embedded.json directly, which skips the atomic
+     write, the updated-timestamp bump the app polls on, and the validation here. */
+
+  { name: 'set_board_layout', description: 'Change how a board arranges itself. "free" keeps the positions you set; "logic" grows left to right; "mindmap" balances around the root. Orientation decides which way an auto layout grows.',
+    inputSchema: { type: 'object', properties: { ...boardArg,
+      layout: S('string', 'Arrangement', { enum: ['free', 'logic', 'mindmap'] }),
+      orientation: S('string', 'Growth direction for logic and mindmap: horizontal (tree grows sideways, children stacked in a column) or vertical (tree grows downward, children side by side)', { enum: ['horizontal', 'vertical'] }) } },
+    run: a => { const d = load(); const b = pickBoard(d, a.board);
+      if (!a.layout && !a.orientation) throw new Error('Pass layout, orientation, or both');
+      if (a.layout) b.layout = a.layout;
+      if (a.orientation) b.orientation = a.orientation;
+      touch(b); save(d);
+      return { board: b.name, layout: b.layout, orientation: b.orientation || 'horizontal' }; } },
+
+  { name: 'move_topic', description: 'Place a topic at an exact position. Only has a visible effect on a board set to "free" - the other layouts recompute every position, so set_board_layout to free first.',
+    inputSchema: { type: 'object', required: ['id', 'x', 'y'], properties: { ...boardArg, id: S('string', 'Topic id'), x: S('number', 'Horizontal position'), y: S('number', 'Vertical position') } },
+    run: a => { const d = load(); const b = pickBoard(d, a.board); const n = node(b, a.id);
+      n.x = Math.round(a.x); n.y = Math.round(a.y); touch(b); save(d);
+      return { id: n.id, x: n.x, y: n.y, note: b.layout === 'free' ? undefined : `Board is "${b.layout}", which recomputes positions. Use set_board_layout with free to keep this.` }; } },
+
+  { name: 'arrange_board', description: 'Lay a whole board out so it can actually be read, and set it to free placement so it stays that way. Use this after building a large board - auto layout stacks everything into one very tall column.',
+    inputSchema: { type: 'object', properties: { ...boardArg,
+      style: S('string', 'sections = each top-level branch becomes a column of its own, wrapping to further columns when long. Good for wide boards.', { enum: ['sections'] }) } },
+    run: a => { const d = load(); const b = pickBoard(d, a.board);
+      const ROW_H = 56, SUBCOL_W = 340, SECTION_GAP = 90, MAX_ROWS = 12, INDENT = 28;
+      const wide = n => Math.min(260, Math.max(110, 90 + String(n.title || '').length * 7));
+      const kidsOf = id => b.nodes.filter(n => n.parent === id && !n.floating)
+                                  .sort((x, y) => (x.order ?? 0) - (y.order ?? 0) || num(x.id) - num(y.id));
+      const roots = b.nodes.filter(n => !n.parent && !n.floating);
+      if (!roots.length) throw new Error('Board has no topics to arrange');
+      /* One root means a single tree, so its branches become the sections and the root sits
+         above them. Several roots means they ARE the sections - treating the first as "the"
+         root would bury the others inside it and stack everything into one column. */
+      const single = roots.length === 1 && kidsOf(roots[0].id).length > 0;
+      const root = single ? roots[0] : null;
+      const sections = single ? kidsOf(root.id) : roots;
+      const flatten = (n, depth, out) => { for (const k of kidsOf(n.id)) { out.push([depth, k]); flatten(k, depth + 1, out); } return out; };
+
+      let x = 0, placed = 0;
+      for (const sec of sections) {
+        const items = flatten(sec, 1, []);
+        const subcols = Math.max(1, Math.ceil(items.length / MAX_ROWS));
+        sec.x = x; sec.y = 0; placed++;
+        items.forEach(([depth, n], i) => {
+          const sub = Math.floor(i / MAX_ROWS), row = i % MAX_ROWS;
+          n.x = x + sub * SUBCOL_W + (depth - 1) * INDENT;
+          n.y = 96 + row * ROW_H; placed++;
+        });
+        x += subcols * SUBCOL_W + SECTION_GAP;
+      }
+      const totalW = Math.max(0, x - SECTION_GAP);
+      if (root) { root.x = Math.round(totalW / 2 - 70); root.y = -190; placed++; }
+
+      /* park each floating note under whatever connects to it, nudging clear of anything there */
+      const occupied = () => b.nodes.filter(n => !n.floating).map(n => ({ x: n.x, y: n.y, w: wide(n), h: 46 }));
+      for (const f of b.nodes.filter(n => n.floating)) {
+        const link = b.edges.find(e => e.from === f.id || e.to === f.id);
+        const other = link ? b.nodes.find(n => n.id === (link.from === f.id ? link.to : link.from)) : null;
+        let fx = other ? other.x : Math.round(totalW / 2), fy = (other ? other.y : 96) + 120;
+        const boxes = occupied(), fw = wide(f);
+        const hits = (px, py) => boxes.some(o => px < o.x + o.w + 26 && px + fw + 26 > o.x && py < o.y + o.h + 26 && py + 46 + 26 > o.y);
+        let guard = 0;
+        while (hits(fx, fy) && guard++ < 40) fy += 40;
+        f.x = Math.round(fx); f.y = Math.round(fy); placed++;
+      }
+
+      b.layout = 'free'; touch(b); save(d);
+      const xs = b.nodes.map(n => n.x), ys = b.nodes.map(n => n.y);
+      return { board: b.name, arranged: placed, layout: 'free',
+               canvas: `${Math.round(Math.max(...xs) - Math.min(...xs))} x ${Math.round(Math.max(...ys) - Math.min(...ys))}`,
+               note: 'Board set to free placement so the arrangement stays. Drag anything to adjust.' }; } },
 ];
 
 /* ---------------- MCP / JSON-RPC over stdio ---------------- */

@@ -8,7 +8,7 @@
  *   - keep folder-sync permission across restarts (no "Reconnect" click)
  *   - check GitHub Releases for versioned updates
  */
-const { app, BrowserWindow, shell, session, Menu, dialog, nativeTheme } = require('electron');
+const { app, BrowserWindow, shell, session, Menu, dialog, nativeTheme, ipcMain } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -53,6 +53,9 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: false,
       spellcheck: false,
+      preload: path.join(__dirname, 'preload.js'),
+      // read back in preload.js, so the page can label the menu item with the version
+      additionalArguments: ['--app-version=' + app.getVersion()],
     },
   });
 
@@ -215,6 +218,8 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     nativeTheme.themeSource = 'dark';
+    // The page's own "..." menu offers this, since the native menu bar is hidden.
+    ipcMain.on('embedded:check-updates', () => checkForUpdates({ interactive: true }));
     wirePermissions();
     buildMenu();
     createWindow();

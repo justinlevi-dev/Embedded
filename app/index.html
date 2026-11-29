@@ -1701,8 +1701,12 @@ function buildShareMenu(m){
     mBtn('Image (SVG)',()=>exportImage('svg')),
     mBtn('This board as Markdown',()=>download(`${slug(board().name)}.md`,exportMarkdown([board()]),'text/markdown')),
     mBtn('Backup all boards',()=>download(`embedded-backup-${new Date().toISOString().slice(0,10)}.json`,Sync.payload(),'application/json'),{sub:'.json'}),
-    mBtn('Import backup…',()=>$('#importFile').click(),{sub:'.json'}),
-    h('hr'),
+    mBtn('Import backup…',()=>$('#importFile').click(),{sub:'.json'}));
+  /* Desktop app only: the native menu bar is hidden, so updates live here too. */
+  if (window.EmbeddedDesktop) m.append(
+    h('div',{class:'label',text:'App'}),
+    mBtn('Check for updates…',()=>window.EmbeddedDesktop.checkForUpdates(),{sub:'v'+window.EmbeddedDesktop.version}));
+  m.append(h('hr'),
     mBtn('Wipe all data on this device…',wipe,{danger:true}));
 }
 async function wipe(){

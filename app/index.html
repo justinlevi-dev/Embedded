@@ -876,18 +876,21 @@ function segHits(a,b,r){
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]], dirIdx=d=>DIRS.findIndex(v=>v[0]===d[0]&&v[1]===d[1]);
 function orthoRoute(P1,d0,P2,dEnd,obstacles){
   const M=12, BEND=26, bx1=Math.min(P1[0],P2[0])-220, bx2=Math.max(P1[0],P2[0])+220, by1=Math.min(P1[1],P2[1])-220, by2=Math.max(P1[1],P2[1])+220;
-  const R=obstacles.map(o=>inflate(o,M)).filter(r=>r.x2>bx1&&r.x1<bx2&&r.y2>by1&&r.y1<by2); if (R.length>45) return null;
+  const R=obstacles.map(o=>inflate(o,M)).filter(r=>r.x2>bx1&&r.x1<bx2&&r.y2>by1&&r.y1<by2); if (R.length>400) return null;
   const inside=(x,y)=>R.some(r=>x>r.x1&&x<r.x2&&y>r.y1&&y<r.y2); if (inside(...P1)||inside(...P2)) return null;
   const rd=v=>Math.round(v*10)/10, uniq=a=>[...new Set(a.map(rd))].sort((x,y)=>x-y);
+  /* The cost here is the grid, not the topic count - one gridline per topic edge. A board-spanning link on a tidy board
+     collapses to a few dozen gridlines; a scattered one does not, so cap on the grid. */
   const xs=uniq([P1[0],P2[0],bx1,bx2,...R.flatMap(r=>[r.x1,r.x2])]), ys=uniq([P1[1],P2[1],by1,by2,...R.flatMap(r=>[r.y1,r.y2])]);
+  if (xs.length*ys.length>26000) return null;
   const si=xs.indexOf(rd(P1[0])), sj=ys.indexOf(rd(P1[1])), gi=xs.indexOf(rd(P2[0])), gj=ys.indexOf(rd(P2[1])), NY=ys.length, sd=dirIdx(d0), ed=dirIdx(dEnd);
   const N=xs.length*NY*4, G=new Float64Array(N).fill(Infinity), PR=new Int32Array(N).fill(-1), key=(i,j,d)=>(i*NY+j)*4+d, heap=[];
   const push=(f,k)=>{ heap.push([f,k]); let c=heap.length-1; while (c>0){ const p=(c-1)>>1; if (heap[p][0]<=heap[c][0]) break; [heap[p],heap[c]]=[heap[c],heap[p]]; c=p; } };
   const pop=()=>{ const top=heap[0], last=heap.pop(); if (heap.length){ heap[0]=last; let c=0; for(;;){ const l=2*c+1, r=l+1; let m=c;
     if (l<heap.length&&heap[l][0]<heap[m][0]) m=l; if (r<heap.length&&heap[r][0]<heap[m][0]) m=r; if (m===c) break; [heap[m],heap[c]]=[heap[c],heap[m]]; c=m; } } return top; };
   const hx=(i,j)=>Math.abs(xs[i]-P2[0])+Math.abs(ys[j]-P2[1]); const k0=key(si,sj,sd); G[k0]=0; push(hx(si,sj),k0);
-  let goal=-1, guard=0;
-  while (heap.length && guard++<60000){ const [,k]=pop(), d=k%4, cell=(k-d)/4, i=Math.floor(cell/NY), j=cell%NY;
+  let goal=-1, guard=0; const CAP=Math.max(60000,N*3);
+  while (heap.length && guard++<CAP){ const [,k]=pop(), d=k%4, cell=(k-d)/4, i=Math.floor(cell/NY), j=cell%NY;
     if (i===gi&&j===gj){ goal=k; break; }
     for (let nd=0;nd<4;nd++){ if (nd===(d+2)%4) continue; const ni=i+DIRS[nd][0], nj=j+DIRS[nd][1];
       if (ni<0||nj<0||ni>=xs.length||nj>=NY) continue; const a=[xs[i],ys[j]], bb=[xs[ni],ys[nj]], isGoal=ni===gi&&nj===gj;

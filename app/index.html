@@ -210,7 +210,7 @@ body.no-neon .fold{box-shadow:0 0 0 1px var(--nc)}
 .ol-row.sel{background:var(--accent-soft)}
 .ol-dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 6px var(--c)}
 .ol-dot.col{background:transparent;box-shadow:0 0 0 1.5px var(--c)}
-.ol-in{flex:1;border:0;background:transparent;padding:6px 2px;outline:none;font-size:13.5px;min-width:0}
+.ol-in{flex:1;border:0;background:transparent;padding:6px 2px;outline:none;font-size:13.5px;min-width:110px}
 #olAdd{margin:6px 12px 12px}
 .haslink{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:var(--node);border:1px solid var(--hair);color:var(--muted);pointer-events:none}
 .haslink .i{width:10px;height:10px}
@@ -1483,13 +1483,26 @@ function olRows(){
   const b=board(), rows=[], roots=b.nodes.filter(n=>!n.parent).sort((a,c)=>(!!a.summary-!!c.summary)||(!!a.floating-!!c.floating)||a.y-c.y||a.x-c.x);
   const walk=(n,d)=>{ rows.push([n,d]); for (const k of D.kids.get(n.id)||[]) walk(k,d+1); }; roots.forEach(r=>walk(r,0)); return rows;
 }
+/* Indent gives way before the title does. A fixed indent per level reads well
+   until a branch runs deep: at twelve levels an 18px step eats the whole 340px
+   panel and the titles it is supposed to be organising vanish. So the step is
+   whatever still leaves room to read, down to a floor of 6px, below which the
+   list scrolls sideways instead of squeezing further. Shallow outlines, which
+   is most of them, keep the full 18px and look exactly as before. */
+const OL_STEP=18, OL_MIN_STEP=6, OL_RESERVE=150;   /* dot, gaps and a readable title */
+function olIndent(deepest,width){
+  if (deepest<1) return OL_STEP;
+  const room=(width||324)-OL_RESERVE;
+  return Math.max(OL_MIN_STEP,Math.min(OL_STEP,Math.floor(room/deepest)));
+}
 function renderOutline(){
   if ($('#outline').hidden) return;
   const ae=document.activeElement, fid=olList.contains(ae)?ae.dataset.oid:null, pos=fid?ae.selectionStart:null;
   olList.textContent='';
-  for (const [n,d] of olRows()) olList.append(h('div',{class:'ol-row'+(isSel(n.id)?' sel':''),'data-id':n.id,style:`padding-left:${8+d*18}px`},
+  const rows=olRows(), step=olIndent(rows.reduce((m,[,d])=>Math.max(m,d),0),olList.clientWidth);
+  for (const [n,d] of rows) olList.append(h('div',{class:'ol-row'+(isSel(n.id)?' sel':''),'data-id':n.id,style:`padding-left:${8+d*step}px`},
     h('span',{class:'ol-dot'+(n.collapsed?' col':''),style:`--c:${PALETTE[D.color.get(n.id)]||PALETTE.cyan}`}),
-    h('input',{class:'ol-in','data-oid':n.id,value:n.title,placeholder:n.summary?'Summary':n.floating?'Note':'Untitled',spellcheck:'false'})));
+    h('input',{class:'ol-in','data-oid':n.id,value:n.title,title:n.title||null,placeholder:n.summary?'Summary':n.floating?'Note':'Untitled',spellcheck:'false'})));
   if (fid) focusOl(fid,pos);
 }
 function focusOl(id,pos){ const i=olList.querySelector(`[data-oid="${id}"]`); if (i){ i.focus(); const p=pos==null?i.value.length:Math.min(pos,i.value.length); i.setSelectionRange(p,p); i.scrollIntoView({block:'nearest'}); } }

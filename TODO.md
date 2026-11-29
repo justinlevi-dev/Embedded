@@ -31,8 +31,15 @@ alongside a planned iOS release, not before.
 
 ## On main but not in any release
 
-Nothing. Everything on `main` is in **1.0.6** (tag `v1.0.6`, Windows release
-published, iOS build in TestFlight awaiting assignment to the tester group).
+Nothing. Everything on `main` is in **1.0.7** (tag `v1.0.7`). 1.0.7 is the build
+for the App Store resubmission: 1.0.3 came back under guideline 2.1 asking for
+information, and going through Apple's list of common issues before answering turned
+up real ones. `LISTING.md` has the notes to paste and the recording shot list.
+
+Shipped in 1.0.7: `56a8d27` the boot guard and recovery panel, in-app privacy policy
+and "Report a problem"; `88e96c1` the dock fitted to phone widths (it overhung both
+edges of every iPhone), recovery routed through the iOS share sheet, paths scrubbed
+from reports; plus the privacy policy brought in line with all of it.
 
 Shipped in 1.0.6: `2dd3aaf` selection emphasis, `70d9ed7` the outline indent fix.
 Shipped in 1.0.5: `dc6af28` long lines detour around topics rather than cutting a

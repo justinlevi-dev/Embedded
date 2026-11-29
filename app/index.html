@@ -2212,7 +2212,7 @@ function reportProblem(){
         'Version, device and how many boards you have. No titles, notes, tags or folder names.'),
       h('div',{class:'sheet-foot'},
         h('button',{text:'Close',onclick:()=>ov.remove()}),
-        h('span',{class:'muted',style:'font-size:12px',text:'Your boards stay on this device'}),
+        h('span'),
         h('button',{text:'Copy',onclick:()=>{ writeClipboard(compose()); toast('Copied — paste it wherever suits you'); }}),
         h('button',{class:'primary',text:'Open an issue',onclick:()=>{
           /* A URL this long is fine on GitHub but not infinite; if the note runs
@@ -2259,7 +2259,9 @@ function buildShareMenu(m){
 }
 async function wipe(){
   if (!await ask('Erase ALL boards from this device? Files in a linked sync folder are not touched. This can’t be undone.','Erase',true)) return;
-  clearTimeout(saveT); try { localStorage.removeItem(STORE); } catch {} await idb.del('dir'); S=null; location.reload();
+  /* "All" has to mean all: the error log is data about this device too, and the
+     pre-rename key would otherwise be read back in by load() on the next start. */
+  clearTimeout(saveT); try { for (const k of [STORE,'ideamap.v1','embedded.errors']) localStorage.removeItem(k); } catch {} await idb.del('dir'); S=null; location.reload();
 }
 $('#importFile').addEventListener('change',async ev=>{
   const f=ev.target.files[0]; ev.target.value=''; if (!f) return;

@@ -172,6 +172,23 @@ app.whenReady().then(async () => {
   ok('and says the app sends nothing itself', dlg.says);
   ok('and leaks no board content either', dlg.leaks.length === 0, dlg.leaks.join(','));
 
+  /* The privacy policy says the wipe erases the error notes too, and a wipe
+     that left the pre-rename key behind would have load() read the old boards
+     straight back in on the next start. */
+  console.log('--- wiping the device wipes all of it ---');
+  await ev(`
+    localStorage.setItem('ideamap.v1', JSON.stringify({boards:[{id:'old',name:'GHOSTBOARD',nodes:[],edges:[]}]}));
+    window.__embNote('test','left over','');
+    wipe(); setTimeout(() => document.getElementById('askYes').click(), 150); return 1;`);
+  await sleep(3200);
+  const w1 = await ev(`return {errors: localStorage.getItem('embedded.errors'), legacy: localStorage.getItem('ideamap.v1'),
+    ghost: S.boards.some(b => b.name === 'GHOSTBOARD'), booted: window.__embBooted === true,
+    fresh: S.boards.length === 1 && S.boards[0].name === 'Welcome to Embedded'};`);
+  ok('the error notes are gone', w1.errors === null, String(w1.errors).slice(0, 80));
+  ok('so is the pre-rename store', w1.legacy === null);
+  ok('and no old board comes back from it', w1.ghost === false);
+  ok('the app restarts onto the welcome board', w1.booted && w1.fresh);
+
   cleanUp();
   console.log('');
   console.log(pass + ' passed, ' + fail + ' failed');

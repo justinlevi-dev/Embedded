@@ -866,8 +866,31 @@ function routeLink(A,B,sSide,tSide,off,gap,obstacles){
 }
 function sideToward(bx,pt){ const dx=(pt[0]-bx.cx)/(bx.w/2+1), dy=(pt[1]-bx.cy)/(bx.h/2+1); return Math.abs(dx)>=Math.abs(dy)?(dx>=0?'r':'l'):(dy>=0?'b':'t'); }
 const viaPoint=(A,B,via)=>[(A.cx+B.cx)/2+via.dx,(A.cy+B.cy)/2+via.dy];
-function viaPath(A,B,via){ const V=viaPoint(A,B,via), s=sideToward(A,V), t=sideToward(B,V), p0=port(A,s), p3=port(B,t), d0=DIRV[s], d3=DIRV[t];
-  return roundedPath([p0,[p0[0]+d0[0]*16,p0[1]+d0[1]*16],V,[p3[0]+d3[0]*16,p3[1]+d3[1]*16],p3],12); }
+/* A hand-curved line keeps the bend point you dragged it to, but still detours
+   around any topic that ends up in the way - the bend says where the line should
+   go, not that it may cut through things. Falls back to the direct curve when
+   nothing blocks it, or when the bend itself has been dropped onto a topic. */
+function viaPath(A,B,via,obstacles){
+  const V=viaPoint(A,B,via), s=sideToward(A,V), t=sideToward(B,V), p0=port(A,s), p3=port(B,t), d0=DIRV[s], d3=DIRV[t];
+  const q0=[p0[0]+d0[0]*16,p0[1]+d0[1]*16], q3=[p3[0]+d3[0]*16,p3[1]+d3[1]*16];
+  const direct=()=>roundedPath([p0,q0,V,q3,p3],12);
+  if (!obstacles) return direct();
+  const others=obstacles.filter(o=>o.id!==A.id&&o.id!==B.id);
+  const blocked=others.some(o=>{ const r=inflate(o,6);
+    return segHits(p0,q0,r)||segHits(q0,V,r)||segHits(V,q3,r)||segHits(q3,p3,r); });
+  if (!blocked) return direct();
+  const axis=(a,c)=>{ const dx=c[0]-a[0], dy=c[1]-a[1];
+    return Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1]; };
+  /* If the bend was dropped on top of a topic, route to just outside it instead.
+     The handle stays where you put it; only the line is nudged clear. */
+  let P=V;
+  for (const o of others){ const r=inflate(o,22);   /* clear of orthoRoute's own 12px margin, or it refuses the point */
+    if (P[0]>r.x1&&P[0]<r.x2&&P[1]>r.y1&&P[1]<r.y2){
+      const dl=P[0]-r.x1, dr=r.x2-P[0], dt=P[1]-r.y1, db=r.y2-P[1], m=Math.min(dl,dr,dt,db);
+      P = m===dl?[r.x1,P[1]] : m===dr?[r.x2,P[1]] : m===dt?[P[0],r.y1] : [P[0],r.y2]; } }
+  const leg1=orthoRoute(q0,d0,P,axis(q0,P),others), leg2=orthoRoute(P,axis(P,q3),q3,[-d3[0],-d3[1]],others);
+  if (leg1&&leg2) return roundedPath([p0,...leg1,...leg2.slice(1),p3],9);
+  return roundedPath([p0,q0,P,q3,p3],12); }
 function visibleLinks(){
   const b=board(), links=[];
   for (const n of b.nodes) if (n.parent && D.by.has(n.parent) && !D.hidden.has(n.id) && !D.hidden.has(n.parent))
@@ -895,7 +918,7 @@ function renderEdges(){
       const A=boxes.get(l.from), B=boxes.get(l.to); if (!A||!B) return;
       const gx=Math.abs(B.cx-A.cx)-(A.w+B.w)/2, gy=Math.abs(B.cy-A.cy)-(A.h+B.h)/2; let d;
       if (l.tree){ const horiz=gx>-6, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],0,horiz?gx:gy,obstacles); }
-      else if (l.via) d=viaPath(A,B,l.via);
+      else if (l.via) d=viaPath(A,B,l.via,obstacles);
       else { const horiz=gx>=gy, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],(i-(list.length-1)/2)*8,horiz?gx:gy,obstacles); }
       const selected=sel&&sel.type==='edge'&&sel.id===l.id;
       const grp=svg('g',{class:'edge'+(l.tree?' tree':'')+(selected?' selected':''),'data-id':l.id});

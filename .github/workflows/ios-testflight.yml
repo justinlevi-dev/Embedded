@@ -50,7 +50,14 @@ jobs:
             DEVELOPMENT_TEAM="${{ secrets.TEAM_ID }}" \
             PRODUCT_BUNDLE_IDENTIFIER="${{ vars.BUNDLE_ID }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            CODE_SIGN_STYLE=Automatic
+            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Distribution"
+          # CODE_SIGN_IDENTITY is what makes this an App Store build. Without it,
+          # automatic signing falls back to "Apple Development", and a development
+          # profile can only be minted for devices registered to the team - so a CI
+          # machine with no registered devices fails with "your team has no devices
+          # from which to generate a provisioning profile". A distribution profile
+          # needs no devices, which is exactly what building without a Mac requires.
 
       - name: Export and upload to App Store Connect
         run: |

@@ -492,12 +492,13 @@ const svg=(tag,attrs={})=>{ const el=document.createElementNS(SVGNS,tag); for (c
 const fmt=p=>p[0].toFixed(1)+','+p[1].toFixed(1);
 
 /* ---------------- state ---------------- */
-function newBoard(name,layout='logic'){ return {id:uid('b_'),name,created:Date.now(),updated:Date.now(),v:3,layout,nodeStyle:'card',branchColors:true,
+function newBoard(name,layout='logic'){ return {id:uid('b_'),name,created:Date.now(),updated:Date.now(),v:3,layout,orientation:'horizontal',nodeStyle:'card',branchColors:true,
   nextNode:1,nextEdge:1,nextSum:1,view:{x:null,y:null,k:1},nodes:[],edges:[],summaries:[]}; }
 function fixC(c){ if (c==null) return null; if (PALETTE[c]) return c; return OLDCOL[c]||null; }
 function migrate(b){
   b.view=b.view||{x:null,y:null,k:1}; b.nodes=b.nodes||[]; b.edges=b.edges||[]; b.summaries=b.summaries||[];
-  b.layout=b.layout||'free'; b.nodeStyle=b.nodeStyle||'card'; if (b.branchColors===undefined) b.branchColors=true;
+  b.layout=b.layout||'free'; b.orientation=b.orientation||'horizontal';
+  b.nodeStyle=b.nodeStyle||'card'; if (b.branchColors===undefined) b.branchColors=true;
   const ids=new Set(b.nodes.map(n=>n.id)), v3=b.v===3;
   b.nodes.forEach((n,i)=>{
     if (!v3 && n.color==='blue') n.color=null;
@@ -517,7 +518,7 @@ function load(){
   try { S=JSON.parse(localStorage.getItem(STORE)||localStorage.getItem('ideamap.v1')); } catch { S=null; }   // ideamap.v1 = pre-rename key
   if (!S || !Array.isArray(S.boards) || !S.boards.length){ S={version:3,theme:null,current:null,deleted:[],boards:[]}; S.boards.push(templateBoard('welcome')); }
   S.deleted=S.deleted||[]; S.boards.forEach(migrate);
-  S.prefs={neon:true,glow:1,ambience:1,...(S.prefs||{})};
+  S.prefs={neon:true,glow:1,ambience:1,dragHint:0,...(S.prefs||{})};
   if (!S.boards.find(b=>b.id===S.current)) S.current=S.boards[0].id;
 }
 let saveT;
@@ -712,21 +713,32 @@ function nodeKind(n){
 /* ---------------- auto layout ---------------- */
 function makeLayout(){
   const b=board(), ul=b.nodeStyle==='underline';
+  /* Orientation picks which axis children stack along and which way the tree grows.
+     horizontal: children stacked in a column, tree grows sideways (the original shape)
+     vertical:   children side by side,        tree grows downward (org-chart shape)
+     Everything below is written once against a stacking axis and a growth axis so there
+     is only one layout implementation, not two that drift apart. */
+  const vert=b.orientation==='vertical';
   const sz=id=>sizes.get(id)||{w:100,h:30};
   const vk=n=>(D.kids.get(n.id)||[]).filter(k=>!D.hidden.has(k.id));
   const isTop=p=>!p.parent && !p.summary;
-  const gapV=p=>isTop(p)?20:(ul?6:10);
-  const gapH=p=>isTop(p)?70:46;
+  const gapS=p=>vert?(isTop(p)?34:22):(isTop(p)?20:(ul?6:10));   // between siblings
+  const gapG=p=>isTop(p)?70:46;                                  // parent to child
   const memo=new Map();
-  const subH=n=>{ if (memo.has(n.id)) return memo.get(n.id);
-    const ks=vk(n); let hh=sz(n.id).h;
-    if (ks.length) hh=Math.max(hh,ks.reduce((a,k)=>a+subH(k),0)+gapV(n)*(ks.length-1));
-    if (n.boundary) hh+=34; memo.set(n.id,hh); return hh; };
+  const subS=n=>{ if (memo.has(n.id)) return memo.get(n.id);
+    const ks=vk(n); let t=vert?sz(n.id).w:sz(n.id).h;
+    if (ks.length) t=Math.max(t,ks.reduce((a,k)=>a+subS(k),0)+gapS(n)*(ks.length-1));
+    if (n.boundary && !vert) t+=34; memo.set(n.id,t); return t; };
   const place=(p,ks,dir)=>{ if (!ks.length) return; const ps=sz(p.id);
-    const total=ks.reduce((a,k)=>a+subH(k),0)+gapV(p)*(ks.length-1); let y=p.y+ps.h/2-total/2;
-    for (const k of ks){ const kh=subH(k), s=sz(k.id); k.y=Math.round(y+kh/2-s.h/2+(k.boundary?6:0));
-      k.x=Math.round(dir>0?p.x+ps.w+gapH(p):p.x-gapH(p)-s.w); place(k,vk(k),dir); y+=kh+gapV(p); } };
-  return {sz,vk,subH,place};
+    const total=ks.reduce((a,k)=>a+subS(k),0)+gapS(p)*(ks.length-1);
+    let c=(vert?p.x+ps.w/2:p.y+ps.h/2)-total/2;
+    for (const k of ks){ const ss=subS(k), s=sz(k.id);
+      if (vert){ k.x=Math.round(c+ss/2-s.w/2);
+                 k.y=Math.round(dir>0?p.y+ps.h+gapG(p)+(k.boundary?28:0):p.y-gapG(p)-s.h-(k.boundary?28:0)); }
+      else     { k.y=Math.round(c+ss/2-s.h/2+(k.boundary?6:0));
+                 k.x=Math.round(dir>0?p.x+ps.w+gapG(p):p.x-gapG(p)-s.w); }
+      place(k,vk(k),dir); c+=ss+gapS(p); } };
+  return {sz,vk,subH:subS,subS,place,vert};
 }
 function autoLayout(){
   const b=board(), L=makeLayout(), mind=b.layout==='mindmap';
@@ -767,7 +779,9 @@ function placeSummaries(L){
     const g=summaryGeom(s); if (!g) continue;
     if (b.layout!=='free' || sn.needsPlace){
       const z=sizes.get(sn.id)||{w:100,h:30};
-      sn.x=Math.round(g.dir>0?g.tip[0]+20:g.tip[0]-20-z.w); sn.y=Math.round(g.tip[1]-z.h/2); delete sn.needsPlace;
+      if (b.orientation==='vertical'){ sn.x=Math.round(g.tip[0]-z.w/2); sn.y=Math.round(g.dir>0?g.tip[1]+20:g.tip[1]-20-z.h); }
+      else { sn.x=Math.round(g.dir>0?g.tip[0]+20:g.tip[0]-20-z.w); sn.y=Math.round(g.tip[1]-z.h/2); }
+      delete sn.needsPlace;
       if (L) L.place(sn,L.vk(sn),g.dir);
     }
   }
@@ -805,7 +819,7 @@ function renderNodes(){
   else if (pendingTidy){ const n=D.by.get(pendingTidy); pendingTidy=null; if (n){ L=makeLayout(); const ks=L.vk(n); L.place(n,ks,ks.length&&ks[0].x<n.x-10?-1:1); L=null; } }
   placeSummaries(L||(b.layout!=='free'?makeLayout():null));
   for (const el of nodeLayer.children){ const n=D.by.get(el.dataset.id); el.style.left=n.x+'px'; el.style.top=n.y+'px';
-    const f=el.querySelector('.fold'); if (f){ const k=(D.kids.get(n.id)||[]).find(k=>!D.hidden.has(k.id)); if (k) f.classList.toggle('left',k.x<n.x); } }
+    const f=el.querySelector('.fold'); if (f){ const k=(D.kids.get(n.id)||[]).find(k=>!D.hidden.has(k.id)); if (k) f.classList.toggle('left',b.orientation!=='vertical'&&k.x<n.x); } }
   $('#empty').hidden=b.nodes.length>0;
 }
 function boxOf(id){ const n=D.by.get(id)||nodeById(id), s=sizes.get(id)||{w:120,h:32}; return {x:n.x,y:n.y,w:s.w,h:s.h,cx:n.x+s.w/2,cy:n.y+s.h/2,ul:s.ul}; }
@@ -917,7 +931,7 @@ function renderEdges(){
     list.forEach((l,i)=>{
       const A=boxes.get(l.from), B=boxes.get(l.to); if (!A||!B) return;
       const gx=Math.abs(B.cx-A.cx)-(A.w+B.w)/2, gy=Math.abs(B.cy-A.cy)-(A.h+B.h)/2; let d;
-      if (l.tree){ const horiz=gx>-6, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],0,horiz?gx:gy,obstacles); }
+      if (l.tree){ const horiz=b.orientation==='vertical'?false:gx>-6, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],0,horiz?gx:gy,obstacles); }
       else if (l.via) d=viaPath(A,B,l.via,obstacles);
       else { const horiz=gx>=gy, s=horiz?(B.cx>=A.cx?'r':'l'):(B.cy>=A.cy?'b':'t'); d=routeLink(A,B,s,OPP[s],(i-(list.length-1)/2)*8,horiz?gx:gy,obstacles); }
       const selected=sel&&sel.type==='edge'&&sel.id===l.id;
@@ -1067,6 +1081,12 @@ nodeLayer.addEventListener('pointerdown',e=>{
       if (!moved){ if (ev.pointerType!=='mouse' && !lpFired && gestureId===gid && isDoubleTap('n:'+id,ev.clientX,ev.clientY)) openNode(id); return; }
       if (target) return nest(heads.map(x=>x.id),target.dataset.id,{noSnap:true,dropFree:true});
       if (b.layout!=='free' && n.parent && heads.length===1) reorderDrop(n,last);
+      /* Auto layouts own every position, so a drag here is a reorder and the topic springs
+         back. Silently, which reads as a bug. Say so once per device, not every time. */
+      if (b.layout!=='free' && !S.prefs.dragHint){
+        S.prefs.dragHint=1; persistLocal();
+        toast('Logic and Mind map arrange topics for you. Switch to Free placement in View to move them yourself.',7000);
+      }
       save(); refresh(); });
 });
 nodeLayer.addEventListener('dblclick',e=>{ const el=e.target.closest('.node'); if (!el||e.target.isContentEditable||e.target.closest('.handle,.fold')) return; openNode(el.dataset.id); });
@@ -1076,11 +1096,19 @@ function nodeAtWorld(p,exclude){
   return null;
 }
 function reorderDrop(n,p){
-  const b=board(), par=nodeById(n.parent), sibs=kidsOf(par.id), z=sizes.get(n.id)||{h:30};
-  if (b.layout==='mindmap' && !par.parent && !par.summary){ const pz=sizes.get(par.id)||{w:100}, pcx=par.x+pz.w/2;
-    for (const s of sibs){ if (s===n) s.side=p.x<pcx?'L':'R'; else if (!s.side){ const sz=sizes.get(s.id)||{w:0}; s.side=(s.x+sz.w/2)<pcx?'L':'R'; } } }
-  const cy=s=>s===n?n.y+z.h/2:s.y+(sizes.get(s.id)?.h||30)/2;
-  sibs.sort((a,c)=>cy(a)-cy(c)).forEach((s,i)=>s.order=i);
+  const b=board(), vert=b.orientation==='vertical';
+  const par=nodeById(n.parent), sibs=kidsOf(par.id), z=sizes.get(n.id)||{w:100,h:30};
+  if (b.layout==='mindmap' && !par.parent && !par.summary){
+    const pz=sizes.get(par.id)||{w:100,h:30}, pc=vert?par.y+pz.h/2:par.x+pz.w/2;
+    for (const s of sibs){
+      const q=sizes.get(s.id)||{w:0,h:0};
+      const at=s===n?(vert?p.y:p.x):(vert?s.y+q.h/2:s.x+q.w/2);
+      if (s===n || !s.side) s.side=at<pc?'L':'R'; } }
+  /* siblings stack along y when horizontal and along x when vertical, so sort on that axis */
+  const mid=s=>{ const q=sizes.get(s.id)||{w:100,h:30};
+    if (s===n) return vert?n.x+z.w/2:n.y+z.h/2;
+    return vert?s.x+q.w/2:s.y+q.h/2; };
+  sibs.sort((a,c)=>mid(a)-mid(c)).forEach((s,i)=>s.order=i);
 }
 function startConnect(fromId,e){
   const sx=e.clientX, sy=e.clientY, gid=gestureId; let target=null;
@@ -1281,6 +1309,8 @@ function canvasMenu(x,y){
   ];
 }
 function setLayout(l){ const b=board(); if (b.layout===l) return; snap(); b.layout=l; save(); refresh(); fit(); toast({free:'Free placement',logic:'Logic chart',mindmap:'Mind map'}[l]); }
+function setOrientation(o){ const b=board(); if ((b.orientation||'horizontal')===o) return; snap(); b.orientation=o; save(); refresh(); fit();
+  toast(o==='vertical'?'Tree grows downward':'Tree grows sideways'); }
 function setSelectMode(on){ selectMode=on; $('#dSelect').classList.toggle('on',on); if (on) toast('Tap topics to select · drag on empty space to box-select'); else { multi.clear(); select(null); } }
 function setFocus(id){ focusId=id; refresh(); renderChips(); if (id){ fit(); } }
 function renderChips(){ const c=$('#chips'); c.textContent='';
@@ -1630,6 +1660,11 @@ $('#viewBtn').onclick=()=>toggleMenu('#viewMenu',m=>{
     mBtn('Free placement',()=>setLayout('free'),{checked:b.layout==='free'}),
     mBtn('Logic chart  →',()=>setLayout('logic'),{checked:b.layout==='logic'}),
     mBtn('Mind map  ↔',()=>setLayout('mindmap'),{checked:b.layout==='mindmap'}),
+    ...(b.layout==='free'?[]:[
+      h('div',{class:'label',text:'Grows'}),
+      mBtn('Sideways',()=>setOrientation('horizontal'),{checked:(b.orientation||'horizontal')==='horizontal'}),
+      mBtn('Downward',()=>setOrientation('vertical'),{checked:b.orientation==='vertical'}),
+    ]),
     h('div',{class:'label',text:'Topic style'}),
     mBtn('Cards',()=>{ snap(); b.nodeStyle='card'; save(); refresh(); },{checked:b.nodeStyle==='card'}),
     mBtn('Underline (lighter)',()=>{ snap(); b.nodeStyle='underline'; save(); refresh(); },{checked:b.nodeStyle==='underline'}),

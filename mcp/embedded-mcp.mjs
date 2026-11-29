@@ -44,7 +44,7 @@ function save(d) {
 }
 const num = id => +String(id).slice(1) || 0;
 function newBoard(name, layout = 'logic') {
-  return { id: 'b_' + Math.random().toString(36).slice(2, 10), name, created: Date.now(), updated: Date.now(), v: 3, layout,
+  return { id: 'b_' + Math.random().toString(36).slice(2, 10), name, created: Date.now(), updated: Date.now(), v: 3, layout, orientation: 'horizontal',
     nodeStyle: 'card', branchColors: true, nextNode: 1, nextEdge: 1, nextSum: 1, view: { x: null, y: null, k: 1 }, nodes: [], edges: [], summaries: [] };
 }
 function norm(b) {

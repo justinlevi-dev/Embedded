@@ -16,7 +16,6 @@ Embedded/
   .github/workflows/windows-release.yml   builds the Windows installer + publishes it to Releases
   PRIVACY.md                     privacy policy (App Store requires a URL to one)
   RELEASE.md                     step-by-step App Store publishing walkthrough
-  HANDOFF.md                     status + next steps for whoever (or whichever Claude) picks this up
 ```
 
 ## Desktop (Windows)
@@ -95,31 +94,15 @@ Tools: `list_boards`, `read_board`, `create_board`, `add_topic`, `add_outline`, 
 
 ChatGPT's and Grok's consumer apps don't launch local MCP servers, so use copy/paste with them, or an agent that has folder access.
 
-## iOS without a Mac (GitHub Actions → TestFlight)
+## iOS (iPhone and iPad)
 
-1. **Put this folder in a GitHub repo** (private is fine; macOS build minutes count against your free allowance). If you publish `PRIVACY.md`, a public repo or GitHub Pages gives you the privacy-policy URL Apple requires.
-2. **Apple Developer → Identifiers:** register an App ID with your bundle ID (for example `com.yourname.embedded`).
-3. **App Store Connect → Apps → +:** create the app with that bundle ID. Set it as free, available in all territories.
-4. **App Store Connect → Users and Access → Integrations → App Store Connect API:** create a key with the **Admin** role (needed for cloud-managed signing). Download the `.p8` and note the Key ID and Issuer ID.
-5. **GitHub repo → Settings → Secrets and variables → Actions:**
-   - Variable `BUNDLE_ID`: your bundle ID
-   - Secrets `TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8_BASE64` (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXXX.p8"))`)
-6. **Actions → "iOS → TestFlight" → Run workflow.** It takes about 10–20 minutes. Apple then processes the build for another 5–30 minutes, and it appears in TestFlight.
-7. Install the **TestFlight** app on your iPhone and test. Internal testers need no review.
-8. **Submit for review** in App Store Connect. You'll need:
-   - screenshots (6.9" iPhone and 13" iPad)
-   - description and keywords
-   - privacy policy URL
-   - App Privacy answer: **"Data Not Collected"**
-   - age rating
-   Review usually takes about 24–48 hours.
+The iOS app is the same `app/index.html` inside a thin SwiftUI + WKWebView wrapper, with a
+native bridge for the Files picker, folder sync, the share sheet and the clipboard.
 
-Also change `PRODUCT_BUNDLE_IDENTIFIER` in `ios/project.yml` to match, so local builds agree with CI.
+It is built on GitHub's macOS runners by `.github/workflows/ios-testflight.yml` and uploaded
+straight to TestFlight, so **no Mac is needed** at any point.
+
+→ **[RELEASE.md](RELEASE.md)** is the full walkthrough: Apple identifiers, the App Store
+Connect API key, the repo secrets, TestFlight, screenshots and submitting for review.
+
 (`ios/ci_scripts/ci_post_clone.sh` is there if you ever set up Xcode Cloud from a Mac instead.)
-
-## Moving to another PC
-
-```
-git clone <your repo>    # or copy the Embedded folder
-```
-Then open `HANDOFF.md`. It tells Claude (or you) what's done, what's untested and what's next.

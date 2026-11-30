@@ -372,6 +372,50 @@ textarea.inp{resize:vertical;min-height:150px;line-height:1.55}
    This has to render on the one occasion the rest of the app has not, so it
    depends on nothing above it: no custom properties, no shared classes, its
    own colours. Dark only, because when it shows we cannot know the theme. */
+/* ---- PIN lock ----
+   Opaque, above everything except the recovery panel, and everything behind it
+   is hidden outright rather than merely covered: nothing of a board should be
+   readable, focusable or reachable by keyboard while the keypad is up. */
+#lock{position:fixed;inset:0;z-index:150;display:flex;align-items:center;justify-content:center;
+  background:var(--bg);background-image:var(--bg-grad);color:var(--text);
+  padding:calc(var(--sat) + 16px) 20px calc(var(--sab) + 16px);
+  user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#lock[hidden]{display:none}
+body.locked>:not(#lock):not(#recovery):not(#askOverlay){visibility:hidden!important}
+body.locked>#askOverlay{z-index:160}
+.lock-in{display:flex;flex-direction:column;align-items:center;gap:26px;max-width:100%}
+.lock-head{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:300px}
+.lock-head svg{width:40px;height:40px;margin-bottom:14px;filter:drop-shadow(0 0 calc(10px * var(--gk)) rgba(0,229,255,.45))}
+.lock-head h2{margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em}
+.lock-head p{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted);min-height:2.9em}
+.lock-head p.bad{color:var(--danger)}
+#lockDots{display:flex;gap:18px;margin-top:14px}
+#lockDots i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--muted);transition:background .12s,box-shadow .12s,transform .12s}
+#lockDots i.on{background:linear-gradient(135deg,#00E5FF,#9D4DFF 60%,#FF2BD6);box-shadow:0 0 calc(12px * var(--gk)) rgba(0,229,255,.55);transform:scale(1.12)}
+#lockDots.shake{animation:lock-shake .36s cubic-bezier(.3,.1,.3,1)}
+@keyframes lock-shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+#lockPad{display:grid;grid-template-columns:repeat(3,var(--key));gap:16px;--key:72px}
+#lockPad button{width:var(--key);height:var(--key);border-radius:50%;padding:0;font-size:27px;font-weight:450;
+  background:var(--fill-2);box-shadow:inset 0 0 0 1px var(--hair);font-variant-numeric:tabular-nums}
+#lockPad button:active,#lockPad button.hit{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent),0 0 calc(16px * var(--gk)) -4px var(--accent);transform:scale(.95)}
+#lockPad button.aux{background:none;box-shadow:none;font-size:22px;color:var(--muted)}
+#lockPad button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#lockPad span{width:var(--key);height:var(--key)}
+.lock-keys{display:flex;flex-direction:column;align-items:center;gap:12px}
+.lock-alt{background:none!important;color:var(--muted);font-size:13px;padding:8px 14px}
+.lock-alt:hover{color:var(--text)}
+.lock-forgot{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:340px;gap:14px}
+.lock-forgot p{margin:0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.lock-forgot .row{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.lock-forgot button{border-radius:980px;padding:9px 18px}
+@media (max-height:600px){
+  .lock-in{flex-direction:row;gap:44px}
+  #lockPad{--key:56px;gap:10px}
+  #lockPad button{font-size:22px}
+  .lock-keys{gap:6px}
+}
+@media (max-height:600px) and (max-width:520px){ .lock-in{gap:20px} #lockPad{--key:50px} .lock-head{max-width:180px} }
+@media (prefers-reduced-motion:reduce){ #lockDots.shake{animation:none} #lockDots i{transition:none} }
 #recovery{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;
   padding:20px;overflow:auto;background:#04050b;color:#e8ecff;
   font:14px/1.6 "SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif}
@@ -907,14 +951,29 @@ function applyView(){
   $('#zoomLabel').textContent=Math.round(v.k*100)+'%';
 }
 function toWorld(cx,cy){ const r=viewport.getBoundingClientRect(), v=board().view; return {x:(cx-r.left-v.x)/v.k, y:(cy-r.top-v.y)/v.k}; }
-function zoomAt(f,mx,my){ const v=board().view, k=clamp(v.k*f,.15,2.5); v.x=mx-(mx-v.x)*(k/v.k); v.y=my-(my-v.y)*(k/v.k); v.k=k; applyView(); save(false,false); }
-function fit(){
+function zoomAt(f,mx,my){ const v=board().view, k=clamp(v.k*f,zoomFloor(),ZOOM_MAX); v.x=mx-(mx-v.x)*(k/v.k); v.y=my-(my-v.y)*(k/v.k); v.k=k; applyView(); save(false,false); }
+/* How far out is far enough? It used to be a fixed 15%, which is fine until a
+   board is wider than that allows: a 10,000px map on a 390pt phone needs 4%, so
+   "fit to screen" stopped short and the far side of the board could never be
+   seen at all. Being able to see the whole shape matters more than being able
+   to read it at that size, so the floor now follows the board: you can always
+   pull back to a little beyond the whole thing, and no further - past that
+   there is nothing more to see and the map is just easier to lose. */
+const ZOOM_MAX=2.5, ZOOM_FLOOR=.15;
+function fitBox(){
   const b=board(), W=viewport.clientWidth, H=viewport.clientHeight, vis=b.nodes.filter(n=>!D.hidden.has(n.id)&&sizes.has(n.id));
-  if (!vis.length){ b.view={x:W/2,y:H/2,k:1}; applyView(); return; }
+  if (!vis.length) return null;
   let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
   for (const n of vis){ const s=sizes.get(n.id); x1=Math.min(x1,n.x); y1=Math.min(y1,n.y); x2=Math.max(x2,n.x+s.w); y2=Math.max(y2,n.y+s.h); }
-  const pad=W<700?40:90, k=clamp(Math.min(W/(x2-x1+pad*2),(H-90)/(y2-y1+pad*2)),.15,1.5);
-  b.view={k,x:W/2-(x1+x2)/2*k,y:(H-70)/2-(y1+y2)/2*k}; applyView(); save(false,false);
+  const pad=W<700?40:90;
+  return {W,H,x1,y1,x2,y2,k:Math.max(.005,Math.min(W/(x2-x1+pad*2),(H-90)/(y2-y1+pad*2)))};
+}
+function zoomFloor(){ const f=fitBox(); return f?Math.min(ZOOM_FLOOR,f.k*.6):ZOOM_FLOOR; }
+function fit(){
+  const b=board(), f=fitBox();
+  if (!f){ b.view={x:viewport.clientWidth/2,y:viewport.clientHeight/2,k:1}; applyView(); return; }
+  const k=Math.min(f.k,1.5);
+  b.view={k,x:f.W/2-(f.x1+f.x2)/2*k,y:(f.H-70)/2-(f.y1+f.y2)/2*k}; applyView(); save(false,false);
 }
 function centerOn(id){ const n=nodeById(id), s=sizes.get(id); if (!n||!s) return; const v=board().view;
   v.x=viewport.clientWidth/2-(n.x+s.w/2)*v.k; v.y=viewport.clientHeight/2-(n.y+s.h/2)*v.k; applyView(); }
@@ -1292,7 +1351,7 @@ function startPinch(){ gestureId++; cancelLongPress(); const [a,b]=[...ptrs.valu
   pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,v:{...v}}; tempEdge.style.display='none'; $('#marquee').hidden=true; document.body.classList.add('dragging'); }
 function movePinch(){
   const [a,b]=[...ptrs.values()], r=viewport.getBoundingClientRect(), d=Math.hypot(a.x-b.x,a.y-b.y), mx=(a.x+b.x)/2, my=(a.y+b.y)/2, p0=pinch.v;
-  const k=clamp(p0.k*d/pinch.d,.15,2.5), wx=(pinch.mx-r.left-p0.x)/p0.k, wy=(pinch.my-r.top-p0.y)/p0.k, v=board().view;
+  const k=clamp(p0.k*d/pinch.d,zoomFloor(),ZOOM_MAX), wx=(pinch.mx-r.left-p0.x)/p0.k, wy=(pinch.my-r.top-p0.y)/p0.k, v=board().view;
   v.k=k; v.x=mx-r.left-wx*k; v.y=my-r.top-wy*k; applyView();
 }
 window.addEventListener('pointerup',()=>{ if (!pinch) document.body.classList.remove('dragging'); });
@@ -2162,7 +2221,20 @@ const Sync={
       const text=await f.text(); if (text===this.lastText) return; this.applyText(text,!initial);
     } catch(e){ if (e.name==='NotAllowedError'||e.name==='SecurityError'){ this.state='permission'; this.ui(); } }
   },
-  applyText(text,announce){ try { const data=JSON.parse(text); this.lastText=text; if (mergeIncoming(data)){ save(false,false); renderAll(); if (announce) toast('Updated from synced folder'); } } catch {} },
+  applyText(text,announce){ try { const data=JSON.parse(text); this.lastText=text; if (mergeIncoming(data)){ save(false,false); renderAll(); if (announce) toast('Updated from synced folder'); }
+      /* Merging only ever adds to this device. If the file that arrived is missing
+         something held here, nothing would put it back: the file stays short and
+         every other device stays short with it. That is what happens when a newly
+         linked device writes before the cloud has handed it the existing file -
+         the provider keeps one copy as "embedded 2.json" and the other device's
+         boards never travel. So whoever holds more writes it back. It settles:
+         once the file has everything, nobody is ahead of it. */
+      if (this.ahead(data)) this.schedule();
+    } catch {} },
+  ahead(data){
+    const theirs=new Map((data.boards||[]).filter(b=>b&&b.id).map(b=>[b.id,b.updated||0])), gone=new Set(data.deleted||[]);
+    return S.boards.some(b=>!theirs.has(b.id) || (b.updated||0)>theirs.get(b.id)) || (S.deleted||[]).some(id=>!gone.has(id));
+  },
   loop(){ if (this.timer) return; this.timer=setInterval(()=>{ if (document.visibilityState==='visible' && this.state==='linked') this.pull(false); },2500); },
   flash(){ const p=$('#syncPill'); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); },
   ui(){ const p=$('#syncPill'), t=p.querySelector('span');
@@ -2174,6 +2246,7 @@ window.EmbeddedNative={
   external(json){ Sync.applyText(json,true); },
   unlinked(){ Sync.state='off'; Sync.name=''; Sync.ui(); },
   toast(msg){ toast(msg); },
+  background(){ Lock.away(); },
 };
 $('#syncPill').onclick=()=>{ if (Sync.state==='permission') return Sync.reconnect(); toggleMenu('#shareMenu',buildShareMenu); };
 
@@ -2247,6 +2320,11 @@ function buildShareMenu(m){
     mBtn('This board as Mermaid',()=>download(`${slug(board().name)}.mmd`,exportMermaid(),'text/plain'),{sub:'for README / PR'}),
     mBtn('Backup all boards',()=>download(`embedded-backup-${new Date().toISOString().slice(0,10)}.json`,Sync.payload(),'application/json'),{sub:'.json'}),
     mBtn('Import backup…',()=>$('#importFile').click(),{sub:'.json'}));
+  m.append(h('div',{class:'label',text:'App lock'}));
+  if (Lock.on) m.append(h('div',{class:'note',text:'Embedded asks for your PIN when it opens.'}),
+    mBtn('Change PIN…',()=>Lock.change()),mBtn('Turn off PIN lock…',()=>Lock.turnOff()));
+  else m.append(h('div',{class:'note',text:'Ask for a 4-digit PIN when Embedded opens, so a phone woken in a pocket can’t rearrange a board. It is a door, not encryption.'}),
+    mBtn('Set a PIN…',()=>Lock.setUp()));
   m.append(h('div',{class:'label',text:'Help & support'}),
     mBtn('How to use Embedded',openTutorial,{sub:'Guide'}),
     mBtn('Report a problem…',reportProblem,{sub:'Nothing is sent automatically'}),
@@ -2259,9 +2337,18 @@ function buildShareMenu(m){
 }
 async function wipe(){
   if (!await ask('Erase ALL boards from this device? Files in a linked sync folder are not touched. This can’t be undone.','Erase',true)) return;
-  /* "All" has to mean all: the error log is data about this device too, and the
-     pre-rename key would otherwise be read back in by load() on the next start. */
-  clearTimeout(saveT); try { for (const k of [STORE,'ideamap.v1','embedded.errors']) localStorage.removeItem(k); } catch {} await idb.del('dir'); S=null; location.reload();
+  eraseDevice(false);
+}
+/* "All" has to mean all: the error log is data about this device too, the
+   pre-rename key would otherwise be read back in by load() on the next start,
+   and a PIN that outlived the boards it guarded would lock an empty app.
+   A forgotten PIN also drops the folder link. Otherwise the boards would walk
+   straight back in from the folder with no PIN in front of them, and "erase"
+   would have been a way round the lock rather than a way out of it. */
+async function eraseDevice(unlinkFolder){
+  clearTimeout(saveT); try { for (const k of [STORE,'ideamap.v1','embedded.errors',LOCK_KEY]) localStorage.removeItem(k); } catch {}
+  if (unlinkFolder && NATIVE) native({cmd:'unlink'});
+  await idb.del('dir'); S=null; location.reload();
 }
 $('#importFile').addEventListener('change',async ev=>{
   const f=ev.target.files[0]; ev.target.value=''; if (!f) return;
@@ -2414,6 +2501,164 @@ function exportMarkdown(boards){
   return L.join('\n');
 }
 
+/* ---------------- PIN lock ----------------
+   Optional. The app reopens exactly where it was left, instantly, which is the
+   point of it - and also means a phone woken in a pocket is one stray drag from
+   a rearranged board. A four-digit PIN in front of that is enough.
+
+   What this is: a door. It keeps a pocket, a child or someone glancing at a
+   borrowed phone out of the boards. What it is not: encryption. The boards are
+   stored as they always were, and a linked sync folder is readable in the Files
+   app. Nothing in the app or its documentation should claim otherwise.
+
+   The PIN itself is never stored - only a salted, stretched hash of it, in its
+   own key so that it is never part of a backup, an export or the sync file. */
+const LOCK_KEY='embedded.lock', LOCK_TRIES=5, LOCK_WAIT=30000;
+const sha256=(()=>{
+  const K=[], H0=[], frac=x=>((x-Math.floor(x))*4294967296)|0, prime=n=>{ for (let i=2;i*i<=n;i++) if (n%i===0) return false; return true; };
+  for (let n=2,i=0;i<64;n++) if (prime(n)){ if (i<8) H0[i]=frac(Math.sqrt(n)); K[i++]=frac(Math.cbrt(n)); }
+  const rr=(x,k)=>(x>>>k)|(x<<(32-k)), W=new Int32Array(64);
+  return str=>{
+    const bytes=new TextEncoder().encode(str), l=bytes.length, n=((l+8)>>6)+1, w=new Int32Array(n*16);
+    for (let i=0;i<l;i++) w[i>>2]|=bytes[i]<<(24-(i&3)*8);
+    w[l>>2]|=0x80<<(24-(l&3)*8); w[n*16-1]=l*8;
+    let h=H0.slice();
+    for (let j=0;j<n*16;j+=16){
+      let [a,b,c,d,e,f,g,k]=h;
+      for (let i=0;i<64;i++){
+        if (i<16) W[i]=w[j+i]; else { const x=W[i-15], y=W[i-2]; W[i]=(W[i-16]+(rr(x,7)^rr(x,18)^(x>>>3))+W[i-7]+(rr(y,17)^rr(y,19)^(y>>>10)))|0; }
+        const t1=(k+(rr(e,6)^rr(e,11)^rr(e,25))+((e&f)^(~e&g))+K[i]+W[i])|0, t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&b)^(a&c)^(b&c)))|0;
+        k=g; g=f; f=e; e=(d+t1)|0; d=c; c=b; b=a; a=(t1+t2)|0;
+      }
+      h=[h[0]+a|0,h[1]+b|0,h[2]+c|0,h[3]+d|0,h[4]+e|0,h[5]+f|0,h[6]+g|0,h[7]+k|0];
+    }
+    return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+  };
+})();
+const Lock={
+  cfg:null, mode:null, buf:'', first:'', done:null, el:null, tick:null, busy:false, lastBeat:Date.now(),
+  get on(){ return !!this.cfg; },
+  get locked(){ return this.mode==='unlock'; },
+  read(){ try { const c=JSON.parse(localStorage.getItem(LOCK_KEY)||'null'); return c&&c.salt&&c.hash?c:null; } catch { return null; } },
+  store(c){ try { if (c) localStorage.setItem(LOCK_KEY,JSON.stringify(c)); else localStorage.removeItem(LOCK_KEY); } catch {} this.cfg=this.read(); return c?!!this.cfg:!this.cfg; },
+  digest(pin,salt){ let d=pin; for (let i=0;i<600;i++) d=sha256(salt+':'+d); return d; },
+  salt(){ const a=new Uint8Array(12); try { crypto.getRandomValues(a); } catch { for (let i=0;i<a.length;i++) a[i]=Math.random()*256; } return [...a].map(x=>x.toString(16).padStart(2,'0')).join(''); },
+  matches(pin){ return !!this.cfg && this.digest(pin,this.cfg.salt)===this.cfg.hash; },
+  waitLeft(){ return this.cfg ? Math.max(0,(this.cfg.until||0)-Date.now()) : 0; },
+
+  /* ---- screen ---- */
+  build(){
+    if (this.el) return;
+    const key=(t,label,cls)=>h('button',{type:'button',class:cls||'','data-k':t,'aria-label':label||t,text:t==='del'?'⌫':t,onclick:()=>this.press(t)});
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('viewBox','0 0 24 24'); svg.setAttribute('aria-hidden','true');
+    svg.innerHTML='<defs><linearGradient id="lgLock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00E5FF"/><stop offset="1" stop-color="#FF2BD6"/></linearGradient></defs>'+
+      '<circle cx="5" cy="12" r="3" fill="url(#lgLock)"/><circle cx="19" cy="5" r="2.4" fill="#00E5FF"/><circle cx="19" cy="19" r="2.4" fill="#FF2BD6"/>'+
+      '<path d="M8 12h3q2 0 3-3.5T17 5.5M11 12q2 0 3 3.5t3 3" fill="none" stroke="url(#lgLock)" stroke-width="1.6" stroke-linecap="round"/>';
+    this.title=h('h2',{id:'lockTitle'}); this.hint=h('p',{id:'lockHint','aria-live':'polite'});
+    this.dots=h('div',{id:'lockDots','aria-hidden':'true'},h('i'),h('i'),h('i'),h('i'));
+    this.pad=h('div',{id:'lockPad'},...'123456789'.split('').map(d=>key(d)),h('span'),key('0'),key('del','Delete','aux'));
+    this.alt=h('button',{type:'button',class:'lock-alt',onclick:()=>this.altAct()});
+    this.main=h('div',{class:'lock-in'},h('div',{class:'lock-head'},svg,this.title,this.hint,this.dots),h('div',{class:'lock-keys'},this.pad,this.alt));
+    this.forgotBox=h('div',{class:'lock-forgot',hidden:true},
+      h('h2',{style:'margin:0;font-size:20px;font-weight:650',text:'Forgot your PIN?'}),
+      h('p',{text:'A PIN can’t be looked up or reset. It never leaves this device, and Embedded has no servers to ask.'}),
+      h('p',{text:'You can erase Embedded on this device and start again. Files in a linked sync folder are not touched: link the folder again afterwards and those boards come back.'}),
+      h('div',{class:'row'},
+        h('button',{type:'button',text:'Back',onclick:()=>this.showForgot(false)}),
+        h('button',{type:'button',class:'danger-fill',text:'Erase this device…',onclick:()=>this.eraseForgotten()})));
+    this.el=h('div',{id:'lock',hidden:true,role:'dialog','aria-modal':'true','aria-labelledby':'lockTitle'},this.main,this.forgotBox);
+    document.body.append(this.el);
+  },
+  show(mode,note,bad){
+    this.build(); this.mode=mode; this.buf=''; this.showForgot(false);
+    const T={unlock:['Embedded is locked','Enter your PIN'],verify:['Enter your current PIN',''],
+             set1:['Choose a PIN','Four digits. Embedded will ask for it each time it opens.'],set2:['Enter it again','To make sure it’s the one you meant.']}[mode];
+    this.title.textContent=T[0]; this.say(note||T[1],bad);
+    this.alt.textContent=mode==='unlock'?'Forgot PIN?':'Cancel';
+    this.el.hidden=false; document.body.classList.add('locked');
+    try { document.activeElement && document.activeElement.blur(); } catch {}
+    this.paint(); this.throttle();
+  },
+  hide(){ this.mode=null; this.buf=''; this.first=''; clearInterval(this.tick); this.tick=null; if (this.el) this.el.hidden=true; document.body.classList.remove('locked'); },
+  say(text,bad){ this.hint.textContent=text||''; this.hint.classList.toggle('bad',!!bad); },
+  paint(){ [...this.dots.children].forEach((d,i)=>d.classList.toggle('on',i<this.buf.length)); },
+  showForgot(on){ if (!this.el) return; this.forgotBox.hidden=!on; this.main.hidden=on; },
+  shake(){ this.dots.classList.remove('shake'); void this.dots.offsetWidth; this.dots.classList.add('shake'); },
+  /* After a run of wrong PINs the keypad rests. The count is kept with the hash,
+     so closing and reopening the app does not hand out a fresh set of tries. */
+  throttle(){
+    clearInterval(this.tick); this.tick=null;
+    const paint=()=>{ const left=this.waitLeft(), stuck=left>0 && (this.mode==='unlock'||this.mode==='verify');
+      for (const b of this.pad.querySelectorAll('button')) b.disabled=stuck;
+      if (stuck) this.say(`Too many tries. Wait ${Math.ceil(left/1000)} seconds.`,true);
+      else if (this.tick){ clearInterval(this.tick); this.tick=null; this.say(this.mode==='unlock'?'Enter your PIN':''); } };
+    if (this.waitLeft()>0 && (this.mode==='unlock'||this.mode==='verify')) this.tick=setInterval(paint,500);
+    paint();
+  },
+  press(k){
+    if (!this.mode || this.busy || !this.forgotBox.hidden) return;
+    if ((this.mode==='unlock'||this.mode==='verify') && this.waitLeft()>0) return;
+    if (k==='del'){ this.buf=this.buf.slice(0,-1); this.paint(); return; }
+    if (!/^[0-9]$/.test(k) || this.buf.length>=4) return;
+    this.buf+=k; this.paint();
+    if (this.buf.length<4) return;
+    /* let the fourth dot be seen before the screen changes */
+    this.busy=true; setTimeout(()=>{ this.busy=false; this.entered(this.buf); },140);
+  },
+  entered(pin){
+    if (!this.mode) return;
+    if (this.mode==='set1'){ this.first=pin; return this.show('set2'); }
+    if (this.mode==='set2'){
+      if (pin!==this.first){ this.first=''; this.show('set1','Those two didn’t match. Choose a PIN.',true); return this.shake(); }
+      const salt=this.salt(), ok=this.store({salt,hash:this.digest(pin,salt),fails:0,until:0});
+      return this.finish(ok, ok?null:'Couldn’t save the PIN on this device');
+    }
+    if (this.matches(pin)){ this.store({...this.cfg,fails:0,until:0}); return this.finish(true); }
+    const fails=(this.cfg.fails||0)+1;
+    this.store({...this.cfg,fails,until:fails>=LOCK_TRIES?Date.now()+LOCK_WAIT:0});
+    this.buf=''; this.paint(); this.shake(); this.say('That PIN isn’t right.',true); this.throttle();
+  },
+  finish(ok,msg){ const done=this.done; this.done=null; this.hide(); if (msg) toast(msg); if (done) done(ok); },
+  altAct(){ if (this.mode==='unlock') return this.showForgot(true); this.finish(false); },
+  key(e){
+    if (!this.mode) return;
+    if (!$('#askOverlay').hidden) return;              /* the erase confirmation owns the keyboard while it is up */
+    e.stopImmediatePropagation();
+    if (e.ctrlKey||e.metaKey||e.altKey) return;
+    if (/^[0-9]$/.test(e.key)){ e.preventDefault(); this.press(e.key); }
+    else if (e.key==='Backspace'||e.key==='Delete'){ e.preventDefault(); this.press('del'); }
+    else if (e.key==='Escape'){ e.preventDefault(); if (!this.forgotBox.hidden) this.showForgot(false); else if (this.mode!=='unlock') this.finish(false); }
+    else if (e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ') e.preventDefault();
+  },
+
+  /* ---- when it locks ---- */
+  lock(){ if (!this.on || this.locked) return; const done=this.done; this.done=null; if (done) done(false); this.show('unlock'); },
+  /* Leaving the app locks it, so that coming back always meets the keypad. On a
+     desktop that would mean locking every time another window covers this one,
+     so there it locks at launch only. */
+  away(){ if (NATIVE) this.lock(); },
+  boot(){
+    this.cfg=this.read(); if (this.on) this.show('unlock');
+    window.addEventListener('keydown',e=>this.key(e),true);
+    document.addEventListener('visibilitychange',()=>{ if (document.visibilityState==='hidden') this.away(); });
+    window.addEventListener('pagehide',()=>this.away());
+    /* Belt and braces for the iOS shell: a suspended web view runs no timers, so
+       a long gap between two beats means the app was away, whether or not the
+       page was told. */
+    if (NATIVE) setInterval(()=>{ const now=Date.now(); if (now-this.lastBeat>5000) this.away(); this.lastBeat=now; },1000);
+  },
+
+  /* ---- settings ---- */
+  ask(mode){ return new Promise(res=>{ this.done=res; this.show(mode); }); },
+  async setUp(){ if (await this.ask('set1')) toast('PIN set — Embedded will ask for it when it opens'); },
+  async change(){ if (!await this.ask('verify')) return; if (await this.ask('set1')) toast('PIN changed'); },
+  async turnOff(){ if (!await this.ask('verify')) return; this.store(null); toast('PIN lock turned off'); },
+  async eraseForgotten(){
+    if (!await ask('Erase ALL boards from this device and remove the PIN? Files in a linked sync folder are not touched. This can’t be undone.','Erase',true)) return;
+    eraseDevice(true);
+  },
+};
+
 /* ---------------- misc UI ---------------- */
 function ask(msg,yes='OK',danger=false){
   return new Promise(res=>{ $('#askMsg').textContent=msg; const y=$('#askYes'), n=$('#askNo'); y.textContent=yes; y.className=danger?'danger-fill':'primary';
@@ -2476,7 +2721,7 @@ document.addEventListener('visibilitychange',()=>{ if (document.visibilityState=
 /* Anything thrown in here leaves a blank page behind it, so tell the boot
    guard at once rather than making it wait out its watchdog. */
 try {
-  load(); applyTheme(); applyPrefs(); renderAll(); Sync.init();
+  load(); applyTheme(); applyPrefs(); Lock.boot(); renderAll(); Sync.init();
   window.__embBooted=true;
   if (NATIVE) native({cmd:'ready'});
 } catch (e) {

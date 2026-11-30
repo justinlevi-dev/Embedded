@@ -31,7 +31,21 @@ alongside a planned iOS release, not before.
 
 ## On main but not in any release
 
-Nothing. Everything on `main` is in **1.0.7** (tag `v1.0.7`). 1.0.7 is the build
+**1.1.0** is built and tested on `main` but not yet tagged or released, at the user's
+request: it is to ship to Windows and TestFlight together once the PIN lock has been tried
+on a real iPhone. It holds three things found on 2026-11-29 after the resubmission:
+
+- two devices linked to one folder now converge whichever writes first (a device that
+  holds more than the sync file writes it back) - `tools/sync-converge-test.js`
+- the zoom-out floor follows the board, so any board fits any screen -
+  `tools/zoom-fit-test.js`
+- an optional 4-digit PIN lock, all in the page, no native permission -
+  `tools/lock-test.js`
+
+1.0.7 (tag `v1.0.7`) is the build currently with Apple, Waiting for Review. Whether to
+swap 1.1.0 into that review or submit it as an update afterwards is the user's call.
+
+1.0.7 was the build
 for the App Store resubmission: 1.0.3 came back under guideline 2.1 asking for
 information, and going through Apple's list of common issues before answering turned
 up real ones. `LISTING.md` has the notes to paste and the recording shot list.

@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 ///  - write               : write embedded.json + embedded-for-ai.md into that folder
 ///  - polling             : notice external edits (other devices, AI agents) and push them to the page
 ///  - copy / share / shareFile : clipboard and the iOS share sheet for exports
+///  - background          : tells the page the app left the foreground, for its optional PIN lock
 /// Message names must match `native({cmd:…})` calls in app/index.html.
 
 private final class WeakHandler: NSObject, WKScriptMessageHandler {
@@ -76,6 +77,8 @@ final class MapViewController: UIViewController, WKScriptMessageHandler, WKNavig
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.poll() }
         NotificationCenter.default.addObserver(self, selector: #selector(becameActive),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(wentToBackground),
+                                               name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
     deinit {
@@ -103,6 +106,14 @@ final class MapViewController: UIViewController, WKScriptMessageHandler, WKNavig
     }
 
     @objc private func becameActive() { poll() }
+
+    /// The optional PIN lock lives in the page. Telling it the app has gone to the
+    /// background lets it put the keypad up before iOS takes the app-switcher
+    /// snapshot, so the snapshot shows the keypad and not a board. The page also
+    /// watches for this on its own; this is the dependable signal.
+    @objc private func wentToBackground() {
+        js("window.EmbeddedNative && EmbeddedNative.background && EmbeddedNative.background()")
+    }
 
     // MARK: - JS → native
 

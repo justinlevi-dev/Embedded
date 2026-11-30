@@ -66,6 +66,7 @@ Built for software, not shopping lists
 - Fold branches, tag topics, colour whole branches
 - An outline view you can paste an entire indented structure into
 - Search across titles, descriptions and tags
+- An optional 4-digit PIN on the app, so a phone woken in a pocket cannot rearrange a board
 - Export as PNG, SVG or Markdown, and back up every board to one file
 
 Touch-first
@@ -73,7 +74,7 @@ Pinch to zoom, drag to nest, long-press for everything else. The same app on iPh
 
 Free. No in-app purchases, no advertising, no upsell.
 ```
-_2,613 characters._
+_2,705 characters._
 
 ## Fields on the **App Information** page, not the version page
 
@@ -129,7 +130,7 @@ the word "attached" if App Store Connect offers you an attachment field — see
 **Screen recording for review** underneath.
 
 Paste the block into **App Review Information → Notes** and resubmit, selecting the
-**1.0.7** build rather than the rejected 1.0.3.
+**1.1.0** build rather than the rejected 1.0.3.
 
 The rejection asked for information, not a fix, but reviewing the app against Apple's own
 list of common issues turned up four things worth correcting before it goes back:
@@ -162,6 +163,7 @@ Bottom bar: drawing actions. Top bar: boards, search, layout, and the up-arrow m
 - Layout: "View & layout" in the top bar - mind map, logic chart or free placement.
 - Copy for AI, and export as PNG, SVG, Markdown, Mermaid or a backup file: up-arrow menu.
 - Optional sync: up-arrow menu, "Link a sync folder...". This opens the Files picker; choose a folder in iCloud Drive. Nothing syncs until a folder is chosen, and the app can only see that folder.
+- Optional PIN lock: up-arrow menu, "Set a PIN...". Off by default, so the app opens straight to the board. It is a 4-digit PIN kept on the device; no Face ID, no permission prompt.
 - Help & support: up-arrow menu - the guide, the privacy policy, and "Report a problem...".
 
 4. EXTERNAL SERVICES
@@ -183,7 +185,7 @@ NOT APPLICABLE TO THIS APP
 IF THE APP FAILS TO START
 A recovery screen appears instead of a blank one, offering Try again, Save a backup, Copy the details and Report a problem. Errors are logged on the device only. A report contains the version, device and counts - never board content - and is shown in full before the user sends it anywhere.
 ```
-_3,308 bytes of Apple's 4,000. The limit is in bytes, not characters, so the block is plain ASCII - no curly quotes, no dashes wider than a hyphen._
+_3,490 bytes of Apple's 4,000. The limit is in bytes, not characters, so the block is plain ASCII - no curly quotes, no dashes wider than a hyphen._
 
 ### Screen recording for review
 
